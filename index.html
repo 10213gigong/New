@@ -1,105 +1,53 @@
-<!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#101522">
-<title>쓸어담아! — Chaos Collector</title>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#081321"><title>APEX RUSH — Arcade Racing</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,Pretendard,system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#f4f6ff;overflow:hidden}
-#game{display:block;width:100vw;height:100dvh;touch-action:none;background:#111a2a}
-.hud{position:fixed;inset:0;pointer-events:none;padding:18px;display:flex;flex-direction:column;justify-content:space-between}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.panel{background:#111827d9;border:1px solid #ffffff20;border-radius:15px;padding:10px 14px;backdrop-filter:blur(8px);box-shadow:0 8px 30px #0004}
-.brand{font-weight:900;letter-spacing:-.04em;font-size:clamp(18px,3vw,26px)}
-.stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.stat small{display:block;color:#aeb9d0;font-size:10px}.stat strong{font-size:19px;font-variant-numeric:tabular-nums}
-.bottom{display:flex;justify-content:space-between;align-items:end;gap:12px}
-.hint{font-size:12px;color:#c6cee0;max-width:420px;line-height:1.5}
-button{pointer-events:auto;border:0;border-radius:12px;padding:12px 18px;background:#b7f34a;color:#17200b;font-weight:900;font-size:14px;cursor:pointer}
-button:active{transform:scale(.97)}
-.overlay{position:fixed;inset:0;display:grid;place-items:center;background:#080d18b8;padding:20px}
-.dialog{width:min(520px,100%);background:#151e30;border:1px solid #ffffff24;border-radius:24px;padding:28px;box-shadow:0 25px 90px #0009}
-.dialog h1{font-size:clamp(32px,7vw,56px);line-height:.98;margin:0 0 12px;letter-spacing:-.06em}
-.dialog p{color:#c1cbe0;line-height:1.65}
-.dialog .sub{color:#b7f34a;font-weight:800;letter-spacing:.12em;font-size:11px}
-.dialog button{width:100%;margin-top:12px;padding:16px}
-.hidden{display:none}
-.bar{height:7px;border-radius:9px;background:#ffffff20;overflow:hidden;margin-top:8px;width:min(250px,35vw)}
-.bar i{display:block;height:100%;width:0;background:#b7f34a;transition:width .15s}
-@media(max-width:600px){.hud{padding:11px}.panel{padding:8px 10px}.stat strong{font-size:16px}.hint{max-width:210px;font-size:11px}.brand{font-size:18px}.bottom{align-items:end}}
-</style>
-</head>
-<body>
-<canvas id="game" aria-label="쓸어담아 게임 화면"></canvas>
-<div class="hud">
- <div class="top">
-  <div class="panel"><div class="brand">쓸어담아! <span style="color:#b7f34a">✦</span></div><div style="font-size:10px;color:#aeb9d0">CHAOS COLLECTOR</div></div>
-  <div class="stats">
-   <div class="panel stat"><small>점수</small><strong id="score">0</strong></div>
-   <div class="panel stat"><small>남은 시간</small><strong id="time">60</strong></div>
-   <div class="panel stat"><small>콤보</small><strong id="combo">x1</strong></div>
-  </div>
- </div>
- <div class="bottom">
-  <div class="panel"><div style="font-size:11px;color:#c5cee0">청소 진행도</div><div class="bar"><i id="progress"></i></div></div>
-  <div class="panel hint">마우스 또는 손가락으로 이동하세요.<br>주변의 물건을 끌어당겨 연속으로 수거하세요.</div>
- </div>
-</div>
-<div class="overlay" id="menu">
- <div class="dialog">
-  <div class="sub">A SMALL GAME WITH BIG CHAOS</div>
-  <h1>쓸어담아!<br><span style="color:#b7f34a">싹 다 모아.</span></h1>
-  <p>어질러진 공간을 누비며 물건을 모으세요. 한 번에 많이 끌어모을수록 점수와 콤보가 올라갑니다. 제한 시간 안에 청소 목표를 달성하세요.</p>
-  <p style="font-size:12px">조작: 마우스 이동 / 터치 드래그 · 물건 근처에 가면 자동 수거</p>
-  <button id="start">게임 시작</button>
- </div>
-</div>
-<div class="overlay hidden" id="result">
- <div class="dialog">
-  <div class="sub">ROUND COMPLETE</div><h1 id="resultTitle">청소 완료!</h1>
-  <p id="resultText"></p><button id="again">다시 플레이</button>
- </div>
-</div>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#081321;color:#f4f7ff;font-family:Inter,Pretendard,system-ui,sans-serif}canvas{width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;inset:0;padding:18px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}.top,.bottom{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.brand,.panel{background:#081321c9;border:1px solid #ffffff25;backdrop-filter:blur(10px);border-radius:14px;box-shadow:0 8px 28px #0005}.brand{padding:11px 15px;font-weight:1000;letter-spacing:.14em}.brand b{color:#62e8ff}.stats{display:flex;gap:8px}.stat{padding:8px 12px;min-width:72px}.stat small{display:block;color:#9eafc8;font-size:9px;letter-spacing:.12em}.stat strong{font-size:clamp(17px,2.5vw,24px);font-variant-numeric:tabular-nums}.bottom{align-items:end}.meter{padding:10px 13px;font-size:9px;letter-spacing:.14em;color:#a8bbd2}.bar{width:220px;max-width:34vw;height:8px;background:#ffffff25;border-radius:9px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:72%;background:linear-gradient(90deg,#39cfff,#c2faff)}.help{text-align:right;color:#d2deeb;font-size:11px;line-height:1.7;text-shadow:0 2px 8px #000}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 40%,#152e47aa,#030811e8)}.dialog{width:min(560px,100%);padding:clamp(22px,5vw,38px);border:1px solid #ffffff25;border-radius:24px;background:linear-gradient(145deg,#14263aef,#091321f7);box-shadow:0 30px 100px #000b}.eyebrow{font-size:10px;font-weight:900;letter-spacing:.24em;color:#62e8ff;margin-bottom:14px}h1{font-size:clamp(40px,8vw,68px);line-height:.9;letter-spacing:-.065em;margin:0 0 18px}h1 span{color:#62e8ff}p{color:#bdcadb;line-height:1.65;font-size:14px}.actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}button{border:0;border-radius:12px;padding:14px 20px;background:#62e8ff;color:#06131c;font-weight:950;cursor:pointer}button.secondary{background:#ffffff12;color:#eef7ff;border:1px solid #ffffff25}.hidden{display:none!important}.touch{display:none;position:fixed;bottom:16px;left:0;right:0;padding:0 16px;justify-content:space-between;pointer-events:none}.touch button{pointer-events:auto;width:60px;height:58px;border-radius:16px;background:#081321bd;color:#fff;border:1px solid #ffffff35;font-size:21px;touch-action:none}.touch .group{display:flex;gap:8px}.touch .nitro{width:82px;font-size:11px;color:#62e8ff}
+@media(pointer:coarse){.touch{display:flex}.help{display:none}.bottom{padding-bottom:75px}}@media(max-width:560px){.hud{padding:10px}.brand{font-size:11px;padding:9px}.stats{gap:4px}.stat{min-width:54px;padding:7px}.stat small{font-size:8px}.bar{width:125px}}
+</style></head><body>
+<canvas id="game" aria-label="APEX RUSH racing game"></canvas>
+<div class="hud"><div class="top"><div class="brand">APEX <b>RUSH</b> <span style="color:#8195ae">/ ARCADE SERIES</span></div><div class="stats"><div class="panel stat"><small>SPEED</small><strong><span id="speed">0</span><small style="display:inline"> KM/H</small></strong></div><div class="panel stat"><small>PLACE</small><strong id="place">4/4</strong></div><div class="panel stat"><small>TIME</small><strong id="time">00:00</strong></div></div></div><div class="bottom"><div class="panel meter">NITRO SYSTEM<div class="bar"><i id="nitro"></i></div></div><div class="help">← → 조향 · ↑ 가속 · ↓ 브레이크<br>SHIFT / SPACE 니트로 · P 일시정지</div></div></div>
+<div class="touch"><div class="group"><button data-key="arrowleft">◀</button><button data-key="arrowright">▶</button></div><div class="group"><button data-key="arrowdown">▼</button><button class="nitro" data-key="boost">NITRO</button><button data-key="arrowup">▲</button></div></div>
+<div class="overlay" id="menu"><div class="dialog"><div class="eyebrow">HIGH-SPEED ARCADE RACING</div><h1>OWN THE<br><span>APEX.</span></h1><p>해안 고속도로에서 라이벌 3대와 경쟁하십시오. 코너에서 라인을 지키고 니트로를 적절한 순간에 사용해 결승선을 먼저 통과하십시오.</p><p><b>조작</b>　방향키 / WASD: 조향·가속·브레이크　 SHIFT / SPACE: 니트로<br><b>목표</b>　3랩 레이스에서 1위로 완주</p><div class="actions"><button id="start">RACE START</button><button class="secondary" id="sound">SOUND: ON</button></div></div></div>
+<div class="overlay hidden" id="pause"><div class="dialog"><div class="eyebrow">RACE PAUSED</div><h1>TAKE A<br><span>BREATH.</span></h1><p>레이스가 일시정지되었습니다.</p><div class="actions"><button id="resume">RESUME</button><button class="secondary" id="restart">RESTART</button></div></div></div>
+<div class="overlay hidden" id="result"><div class="dialog"><div class="eyebrow">RACE REPORT</div><h1 id="resultTitle">FINISH.</h1><p id="resultText"></p><div class="actions"><button id="again">RACE AGAIN</button></div></div></div>
 <script>
-(()=>{
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-const $=id=>document.getElementById(id);
-let w=0,h=0,dpr=1,items=[],particles=[],player={x:0,y:0,tx:0,ty:0},score=0,time=60,combo=1,lastCollect=0,remaining=0,running=false,last=0,spawn=0;
-const colors=['#ffcf5a','#ff7f72','#72d6ff','#b7f34a','#c5a3ff','#ff9ed2'];
-const names=['캔','상자','공','책','장난감','종이'];
-function resize(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);if(!player.x){player.x=w/2;player.y=h/2;player.tx=player.x;player.ty=player.y}}
-addEventListener('resize',resize);resize();
-function pointer(e){const r=canvas.getBoundingClientRect();player.tx=e.clientX-r.left;player.ty=e.clientY-r.top}
-canvas.addEventListener('pointermove',pointer);canvas.addEventListener('pointerdown',e=>{pointer(e);canvas.setPointerCapture?.(e.pointerId)});
-function spawnItem(){const pad=35;let x=Math.random()*(w-pad*2)+pad,y=Math.random()*(h-pad*2)+pad;items.push({x,y,r:8+Math.random()*8,c:colors[Math.floor(Math.random()*colors.length)],n:Math.floor(Math.random()*names.length),a:Math.random()*6.28,spin:(Math.random()-.5)*2})}
-function burst(x,y,c){for(let i=0;i<7;i++){let a=Math.random()*Math.PI*2,s=1+Math.random()*4;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.45,c})}}
-function reset(){items=[];particles=[];score=0;time=60;combo=1;lastCollect=0;remaining=0;spawn=0;player.x=w/2;player.y=h/2;player.tx=player.x;player.ty=player.y;for(let i=0;i<42;i++)spawnItem();remaining=items.length;updateHud();$('menu').classList.add('hidden');$('result').classList.add('hidden');running=true;last=performance.now();requestAnimationFrame(loop)}
-function updateHud(){$('score').textContent=score.toLocaleString();$('time').textContent=Math.ceil(time);$('combo').textContent='x'+combo;$('progress').style.width=Math.min(100,score/1800*100)+'%'}
-function collect(i){const it=items.splice(i,1)[0];const now=performance.now();combo=now-lastCollect<1200?Math.min(12,combo+1):1;lastCollect=now;score+=10*combo;burst(it.x,it.y,it.c);remaining=Math.max(0,remaining-1)}
-function loop(now){if(!running)return;const dt=Math.min((now-last)/1000,.04);last=now;time-=dt;
- player.x+=(player.tx-player.x)*Math.min(1,dt*9);player.y+=(player.ty-player.y)*Math.min(1,dt*9);
- // A short-range suction field makes collection feel deliberate, not merely touch-based.
- const radius=42+Math.min(combo,8)*2;
- for(let i=items.length-1;i>=0;i--){const it=items[i],dx=player.x-it.x,dy=player.y-it.y,d=Math.hypot(dx,dy);if(d<radius+it.r){if(d>9){it.x+=dx/d* Math.min(220*dt,(radius+it.r-d)*.22);it.y+=dy/d*Math.min(220*dt,(radius+it.r-d)*.22)}else collect(i)}}
- spawn+=dt;if(spawn>1.4&&items.length<65){spawn=0;spawnItem()}
- particles=particles.filter(p=>p.life>0);for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.life-=dt;p.vx*=.96;p.vy*=.96}
- if(now-lastCollect>1800&&combo>1)combo=1;
- draw(radius);updateHud();
- if(time<=0){finish();return}requestAnimationFrame(loop)}
-function draw(radius){ctx.clearRect(0,0,w,h);ctx.fillStyle='#111a2a';ctx.fillRect(0,0,w,h);
- ctx.strokeStyle='#ffffff09';ctx.lineWidth=1;for(let x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
- // subtle floor zones
- for(let i=0;i<7;i++){ctx.fillStyle='#ffffff04';ctx.beginPath();ctx.arc((i*197+80)%w,(i*137+90)%h,65,0,Math.PI*2);ctx.fill()}
- for(const it of items){it.a+=it.spin*.01;ctx.save();ctx.translate(it.x,it.y);ctx.rotate(it.a);ctx.fillStyle=it.c;ctx.shadowColor=it.c;ctx.shadowBlur=10;ctx.beginPath();ctx.roundRect(-it.r,-it.r*.72,it.r*2,it.r*1.44,5);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#172033';ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(names[it.n],0,0);ctx.restore()}
- for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/.45);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
- // collector aura
- const g=ctx.createRadialGradient(player.x,player.y,8,player.x,player.y,radius+20);g.addColorStop(0,'#b7f34a33');g.addColorStop(1,'#b7f34a00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(player.x,player.y,radius+20,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='#b7f34a99';ctx.lineWidth=2;ctx.setLineDash([5,7]);ctx.beginPath();ctx.arc(player.x,player.y,radius,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
- ctx.fillStyle='#b7f34a';ctx.shadowColor='#b7f34a';ctx.shadowBlur=22;ctx.beginPath();ctx.arc(player.x,player.y,13,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#17200b';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('＋',player.x,player.y)}
-function finish(){running=false;$('resultTitle').textContent=score>=1000?'완벽한 청소!':'청소 종료!';$('resultText').textContent='최종 점수 '+score.toLocaleString()+'점 · 남은 물건 '+items.length+'개. 다시 도전해 기록을 갱신하세요.';$('result').classList.remove('hidden')}
-$('start').addEventListener('click',reset);$('again').addEventListener('click',reset);
+(()=>{'use strict';
+const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,dpr=1,mode='menu',last=0,elapsed=0,distance=0,finishTime=0,sound=true,audio=null,keys=new Set(),nitro=72,speed=0,carX=0,damage=0,place=4;
+const ROAD=12000,MAX=930,opponents=[];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+function beep(f=440,d=.08){if(!sound)return;try{audio??=new(window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.setValueAtTime(.035,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch{}}
+function reset(){speed=0;carX=0;nitro=72;damage=0;distance=0;elapsed=0;place=4;opponents.length=0;for(let i=0;i<3;i++)opponents.push({d:500+i*520,x:(i-1)*.54,v:700+i*55,color:['#ff526c','#ffb84c','#a68cff'][i],passed:false});mode='race';$('menu').classList.add('hidden');$('pause').classList.add('hidden');$('result').classList.add('hidden');last=performance.now();requestAnimationFrame(loop)}
+function pause(){if(mode!=='race')return;mode='pause';$('pause').classList.remove('hidden')}
+function resume(){if(mode!=='pause')return;mode='race';$('pause').classList.add('hidden');last=performance.now();requestAnimationFrame(loop)}
+function down(e){let k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' ','shift'].includes(k)||['w','a','s','d'].includes(k))e.preventDefault();keys.add(k);if(k==='p'&&mode==='race')pause();if(k===' '||k==='shift')keys.add('boost')}
+function up(e){let k=e.key.toLowerCase();keys.delete(k);if(k===' '||k==='shift')keys.delete('boost')}
+addEventListener('keydown',down);addEventListener('keyup',up);addEventListener('blur',pause);
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(k)});['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,()=>keys.delete(k)))});
+$('start').onclick=reset;$('again').onclick=reset;$('resume').onclick=resume;$('restart').onclick=reset;$('sound').onclick=()=>{sound=!sound;$('sound').textContent='SOUND: '+(sound?'ON':'OFF');beep(660)};
+function update(dt){elapsed+=dt;let accel=keys.has('arrowup')||keys.has('w'),brake=keys.has('arrowdown')||keys.has('s'),left=keys.has('arrowleft')||keys.has('a'),right=keys.has('arrowright')||keys.has('d'),boost=keys.has('boost')&&nitro>0&&speed>150;
+let cap=boost?MAX*1.2:MAX;speed=clamp(speed+(accel?530:brake?-900:-125)*dt,0,cap);if(boost){speed=clamp(speed+360*dt,0,cap);nitro=Math.max(0,nitro-28*dt)}else nitro=Math.min(100,nitro+5*dt);
+let curve=Math.sin(distance/1800)*.55+Math.sin(distance/620)*.16;carX+=((right?1:0)-(left?1:0))*dt*(.55+speed/MAX*2.0)-curve*dt*(speed/MAX)*.34;carX=clamp(carX,-1.35,1.35);
+if(Math.abs(carX)>1.02){speed=Math.max(0,speed-470*dt);damage=Math.min(1,damage+dt)}else damage=Math.max(0,damage-dt*.7);
+distance+=speed*dt;
+for(let c of opponents){c.d+= (c.v-speed)*dt;if(c.d<100&&c.d>-85&&Math.abs(c.x-carX)<.34){speed*=.64;c.d+=160;nitro=Math.max(0,nitro-10);beep(95,.2)}if(c.d< -120&&!c.passed){c.passed=true;nitro=Math.min(100,nitro+10);beep(760)}}
+place=1+opponents.filter(c=>c.d>0).length;
+$('speed').textContent=Math.round(speed*.31);$('place').textContent=place+'/4';$('time').textContent=fmt(elapsed);$('nitro').style.width=nitro+'%';
+if(distance>=ROAD){finishTime=elapsed;finish()}
+}
+function fmt(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')+'.'+String(Math.floor(t%1*100)).padStart(2,'0')}
+function poly(p,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(...p[0]);for(let i=1;i<p.length;i++)ctx.lineTo(...p[i]);ctx.closePath();ctx.fill()}
+function car(x,y,w,color,hero=false){ctx.save();ctx.translate(x,y);let h=w*1.55;ctx.shadowColor=color;ctx.shadowBlur=hero?20:8;ctx.fillStyle='#080b11';for(let s of [-1,1]){ctx.fillRect(s*w*.36-w*.12,-h*.27,w*.2,h*.32);ctx.fillRect(s*w*.36-w*.12,h*.32,w*.2,h*.28)}let g=ctx.createLinearGradient(-w/2,0,w/2,0);g.addColorStop(0,'#111a26');g.addColorStop(.3,color);g.addColorStop(.8,color);g.addColorStop(1,'#172333');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-w*.42,h*.5);ctx.lineTo(-w*.5,h*.08);ctx.lineTo(-w*.34,-h*.38);ctx.quadraticCurveTo(0,-h*.58,w*.34,-h*.38);ctx.lineTo(w*.5,h*.08);ctx.lineTo(w*.42,h*.5);ctx.closePath();ctx.fill();ctx.fillStyle='#102b3b';ctx.beginPath();ctx.moveTo(-w*.3,-h*.12);ctx.lineTo(-w*.22,-h*.34);ctx.quadraticCurveTo(0,-h*.44,w*.22,-h*.34);ctx.lineTo(w*.3,-h*.12);ctx.fill();ctx.fillStyle='#ff435e';ctx.fillRect(-w*.36,h*.39,w*.15,h*.07);ctx.fillRect(w*.21,h*.39,w*.15,h*.07);ctx.restore()}
+function render(){let horizon=H*.4;let sky=ctx.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#102a47');sky.addColorStop(1,'#efaa7c');ctx.fillStyle=sky;ctx.fillRect(0,0,W,horizon);ctx.fillStyle='#ffe0ac';ctx.beginPath();ctx.arc(W*.78,H*.19,Math.min(W,H)*.055,0,Math.PI*2);ctx.fill();poly([[0,horizon],[W*.1,H*.25],[W*.22,H*.31],[W*.37,H*.22],[W*.52,H*.32],[W*.69,H*.23],[W*.83,H*.3],[W,horizon]],'#344c60');ctx.fillStyle='#6d9a91';ctx.fillRect(0,horizon,W,H-horizon);
+let base=Math.floor(distance/90),curve=0,drift=0,prev=null,rows=[];for(let n=0;n<155;n++){let t=n/154,y=horizon+(H-horizon)*t,seg=distance+n*90,roadCurve=Math.sin(seg/1800)*.55+Math.sin(seg/620)*.16;drift+=roadCurve*.0008;curve+=drift;let half=lerp(W*.025,W*.49,t),center=W/2+(curve-carX*.42)*W*.2*t,item={y,half,center,t};if(prev){let a=prev,b=item,alt=Math.floor((base+n)/3)%2===0;poly([[a.center-a.half,a.y],[a.center+a.half,a.y],[b.center+b.half,b.y],[b.center-b.half,b.y]],alt?'#414a55':'#38434e');let edge=alt?'#edf0f2':'#ef5961';poly([[a.center-a.half*1.1,a.y],[a.center-a.half,a.y],[b.center-b.half,b.y],[b.center-b.half*1.1,b.y]],edge);poly([[a.center+a.half,a.y],[a.center+a.half*1.1,a.y],[b.center+b.half*1.1,b.y],[b.center+b.half,b.y]],edge);if(Math.floor((base+n)/2)%2===0)for(let lane=1;lane<3;lane++){let ax=a.center-a.half+2*a.half*lane/3,bx=b.center-b.half+2*b.half*lane/3;poly([[ax-a.half*.006,a.y],[ax+a.half*.006,a.y],[bx+b.half*.006,b.y],[bx-b.half*.006,b.y]],'#e3edf044')}if(n%8===0&&n>3)for(let side of [-1,1]){let tx=b.center+side*(b.half+18+t*35),sz=9+t*34;ctx.fillStyle='#173e38';ctx.beginPath();ctx.moveTo(tx,b.y-sz*2);ctx.lineTo(tx-sz*.65,b.y);ctx.lineTo(tx+sz*.65,b.y);ctx.fill();ctx.fillStyle='#614a37';ctx.fillRect(tx-sz*.07,b.y,sz*.14,sz*.4)}}prev=item;rows.push(item)}
+for(let c of [...opponents].sort((a,b)=>b.d-a.d)){if(c.d<0||c.d>13000)continue;let t=clamp(1-c.d/13000,0,1),row=rows[Math.floor(t*154)];if(row)car(row.center+c.x*row.half*.7,row.y-8*t,9+t*54,c.color)}
+car(W/2+carX*W*.19,H*.82,Math.min(W*.105,76),'#49d9f5',true);
+if(keys.has('boost')&&nitro>0){for(let i=0;i<5;i++){ctx.fillStyle=i%2?'#fff':'#60eaff';ctx.globalAlpha=.6;ctx.beginPath();ctx.ellipse(W/2+carX*W*.19+(Math.random()-.5)*40,H*.88+Math.random()*30,3,10+Math.random()*14,0,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1}
+let v=ctx.createRadialGradient(W/2,H/2,H*.2,W/2,H/2,H*.85);v.addColorStop(0,'#0000');v.addColorStop(1,'#02081266');ctx.fillStyle=v;ctx.fillRect(0,0,W,H)}
+function finish(){mode='result';$('resultTitle').textContent=place===1?'CHAMPION.':'RACE COMPLETE.';$('resultText').textContent='완주 기록 '+fmt(finishTime)+' · 최종 순위 '+place+'/4. '+(place===1?'레이스 우승입니다.':'라인과 니트로 사용 시점을 개선해 다시 도전하십시오.');$('result').classList.remove('hidden');beep(place===1?880:440)}
+function loop(now){if(mode!=='race')return;let dt=Math.min((now-last)/1000,.04);last=now;update(dt);render();if(mode==='race')requestAnimationFrame(loop)}
+render();
 })();
-</script>
-</body></html>
+</script></body></html>
