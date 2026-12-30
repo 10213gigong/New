@@ -237,7 +237,7 @@ func _build_weather() -> void:
 	weather_controller.name = "WeatherSystem"
 	weather_controller.set_script(WeatherController)
 	add_child(weather_controller)
-	weather_controller.call("configure", world_environment, camera_rig.get_node("CameraSpringArm/RaceCamera"), car)
+	weather_controller.call("configure", world_environment, camera_rig.get_node("CameraSpringArm/RaceCamera"), car, road_material)
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
