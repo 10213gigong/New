@@ -51,7 +51,7 @@ The first playable slice is a third-person driving sandbox on a generated road. 
 ## Important limits
 - This is a 3D vertical slice, not a finished racing game.
 - Car geometry is a temporary procedural blockout, not a production-quality vehicle model.
-- The controller is an arcade prototype. Tire curves, suspension raycasts, wheel-ground contact simulation, tire temperature, damage, and robust collision response remain to be built and tuned.
-- Windshield rain droplets and a physical windshield clearing shader are not yet implemented; the current rain is particle-based and wipers animate as visible geometry.
+- The controller is an arcade prototype. Four suspension raycasts and spring/damper forces are present, but suspension geometry, tire slip curves, load transfer, wheel-ground contact calibration, tire temperature, damage, and robust collision response remain to be tuned or built.
+- A stylized windshield droplet shader and a wiper-cleared arc are implemented. This is not a physically simulated water layer or fluid-clearing interaction; wipers are animated geometry.
 - Motion blur is not enabled as a native post-process in this project. Speed is communicated with camera FOV response and camera movement; a dedicated motion-blur pass requires a separate shader/render pipeline and should be profiled before enabling.
 - No Godot editor or target PC hardware test is claimed until the project is opened and run in Godot.
