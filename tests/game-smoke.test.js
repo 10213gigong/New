@@ -55,7 +55,8 @@ if (!['CHAMPION.', 'RACE COMPLETE.'].includes(element('resultTitle').textContent
   throw new Error('Finish screen was not reached');
 }
 if (!(window.__echoRewardCount > 0)) throw new Error('ECHO LINE did not award a boost during the simulated race');
-if (!html.includes('id="echo"') || !html.includes('id="echoState"')) throw new Error('ECHO HUD elements are missing');
+if (!html.includes('id="echo"') || !html.includes('id="echoState"') || !html.includes('id="echoGap"')) throw new Error('ECHO HUD elements are missing');
+if (!html.includes('ghostLapTimes') || !html.includes('elapsed-lapStartElapsed-ghostTime')) throw new Error('ECHO lap delta timing is missing');
 console.log('PASS: JavaScript syntax');
 console.log('PASS: race starts and reaches the finish screen in ' + frames + ' frames');
 console.log('PASS: ECHO LINE awards ' + window.__echoRewardCount + ' boost refills during the simulated race');
