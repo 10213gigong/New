@@ -29,7 +29,7 @@ document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEve
 $('start').onclick=reset;$('again').onclick=reset;$('resume').onclick=resume;$('restart').onclick=reset;$('sound').onclick=()=>{sound=!sound;$('sound').textContent='SOUND: '+(sound?'ON':'OFF');beep(660)};
 function update(dt){elapsed+=dt;let accel=keys.has('arrowup')||keys.has('w'),brake=keys.has('arrowdown')||keys.has('s'),left=keys.has('arrowleft')||keys.has('a'),right=keys.has('arrowright')||keys.has('d'),boost=keys.has('boost')&&nitro>0&&speed>150;
 let cap=boost?MAX*1.2:MAX;speed=clamp(speed+(accel?530:brake?-900:-125)*dt,0,cap);if(boost){speed=clamp(speed+360*dt,0,cap);nitro=Math.max(0,nitro-28*dt)}else nitro=Math.min(100,nitro+5*dt);
-let trackPos=distance%LAP,curve=Math.sin(trackPos/1800)*.55+Math.sin(trackPos/620)*.16;carX+=((right?1:0)-(left?1:0))*dt*(.55+speed/MAX*2.0)-curve*dt*(speed/MAX)*.34;carX=clamp(carX,-1.35,1.35);
+carX+=((right?1:0)-(left?1:0))*dt*(.55+speed/MAX*2.0);carX=clamp(carX,-1.35,1.35);
 if(Math.abs(carX)>1.02){speed=Math.max(0,speed-470*dt);damage=Math.min(1,damage+dt)}else damage=Math.max(0,damage-dt*.7);
 distance+=speed*dt;
 let currentLap=Math.min(2,Math.floor(distance/LAP));if(currentLap!==activeLap){if(lapRecord.length>8)ghostLap=lapRecord.slice();lapRecord=[];lastEchoSample=-1;activeLap=currentLap;}
