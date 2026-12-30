@@ -3,6 +3,7 @@ extends Node3D
 const ArcadeCar = preload("res://scripts/arcade_car.gd")
 const ChaseCamera = preload("res://scripts/chase_camera.gd")
 const WeatherController = preload("res://scripts/weather_controller.gd")
+const SpeedLinesShader = preload("res://shaders/speed_lines.gdshader")
 
 const TRACK_THEMES: Array[Dictionary] = [
 	{"name": "SUNSET COAST", "sky_top": Color("#173a5a"), "sky_horizon": Color("#f0a77d"), "ground": Color("#6d978a"), "road": Color("#303943"), "sun": Color("#ffe0b0"), "light": Color("#ffe0c0")},
@@ -19,6 +20,7 @@ var weather_controller: Node
 var car: RigidBody3D
 var camera_rig: Node3D
 var hud_label: Label
+var speed_lines_material: ShaderMaterial
 var track_index: int = 0
 var night_mode: bool = false
 var wiper_color_name: String = "Graphite"
@@ -124,7 +126,7 @@ func _build_track() -> void:
 		uvs.append(Vector2(1.0, float(index)))
 		if index < segment_count:
 			var base := index * 2
-			indices.append_array(PackedInt32Array([base, base + 2, base + 1, base + 1, base + 2, base + 3]))
+			indices.append_array(PackedInt32Array([base, base + 1, base + 2, base + 1, base + 3, base + 2]))
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -204,8 +206,15 @@ func _build_car() -> void:
 	car = RigidBody3D.new()
 	car.name = "PlayerCar"
 	car.set_script(ArcadeCar)
-	car.position = Vector3(0.0, 1.15, 4.0)
+	car.position = Vector3(0.0, 0.28, 4.0)
+	car.contact_monitor = true
+	car.max_contacts_reported = 8
+	car.body_entered.connect(_on_car_body_entered)
 	add_child(car)
+
+func _on_car_body_entered(_body: Node) -> void:
+	if camera_rig != null:
+		camera_rig.call("add_trauma", 0.32)
 
 func _build_camera() -> void:
 	camera_rig = Node3D.new()
@@ -225,6 +234,14 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "RaceHUD"
 	add_child(layer)
+	var speed_overlay := ColorRect.new()
+	speed_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	speed_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	speed_lines_material = ShaderMaterial.new()
+	speed_lines_material.shader = SpeedLinesShader
+	speed_lines_material.set_shader_parameter("intensity", 0.0)
+	speed_overlay.material = speed_lines_material
+	layer.add_child(speed_overlay)
 	var panel := PanelContainer.new()
 	panel.position = Vector2(22.0, 20.0)
 	panel.custom_minimum_size = Vector2(390.0, 138.0)
@@ -246,6 +263,11 @@ func _build_hud() -> void:
 	footer.add_theme_color_override("font_color", Color("#b8d4e8"))
 	footer.text = "FOV PUNCH · CAMERA LAG · BODY ROLL/PITCH · SUSPENSION-STYLE BOUNCE"
 	layer.add_child(footer)
+
+func _process(_delta: float) -> void:
+	if car != null and speed_lines_material != null:
+		var speed_ratio := clampf(float(car.call("get_speed_kmh")) / 260.0, 0.0, 1.0)
+		speed_lines_material.set_shader_parameter("intensity", speed_ratio)
 
 func _apply_track_theme() -> void:
 	var theme: Dictionary = TRACK_THEMES[track_index]
