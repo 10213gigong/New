@@ -1,0 +1,176 @@
+extends RigidBody3D
+class_name ApexArcadeCar
+
+const WiperController = preload("res://scripts/wiper_controller.gd")
+
+var body_visual: Node3D
+var wheel_nodes: Array[MeshInstance3D] = []
+var wiper_controller: Node3D
+var steer_input: float = 0.0
+var speed_kmh: float = 0.0
+var nitro_amount: float = 100.0
+var nitro_active: bool = false
+var drift_active: bool = false
+var collision_impulse: float = 0.0
+var paint_color: Color = Color("#39cce8")
+
+func _ready() -> void:
+	mass = 1180.0
+	gravity_scale = 1.0
+	linear_damp = 0.12
+	angular_damp = 2.8
+	can_sleep = false
+	continuous_cd = true
+	_build_collision()
+	_build_visuals()
+
+func _build_collision() -> void:
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.95, 0.68, 4.35)
+	collision.shape = shape
+	collision.position.y = 0.72
+	add_child(collision)
+
+func _material(color: Color, metallic: float = 0.15, roughness: float = 0.35) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = metallic
+	material.roughness = roughness
+	return material
+
+func _box(parent: Node3D, size: Vector3, position: Vector3, material: Material, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	mesh_instance.position = position
+	mesh_instance.rotation = rotation
+	mesh_instance.material_override = material
+	parent.add_child(mesh_instance)
+	return mesh_instance
+
+func _build_visuals() -> void:
+	body_visual = Node3D.new()
+	body_visual.name = "BodyVisual"
+	add_child(body_visual)
+
+	var paint := _material(paint_color, 0.72, 0.24)
+	var dark := _material(Color("#111923"), 0.25, 0.52)
+	var glass := _material(Color(0.10, 0.24, 0.34, 0.78), 0.55, 0.12)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var trim := _material(Color("#d9e6ef"), 0.82, 0.22)
+	var lamp := _material(Color("#eaf7ff"), 0.1, 0.15)
+	var tail := _material(Color("#ff304c"), 0.1, 0.2)
+	_box(body_visual, Vector3(1.92, 0.55, 4.2), Vector3(0, 0.72, 0), paint)
+	_box(body_visual, Vector3(1.52, 0.68, 1.82), Vector3(0, 1.27, 0.25), paint)
+	_box(body_visual, Vector3(1.42, 0.56, 0.055), Vector3(0, 1.30, -0.70), glass, Vector3(deg_to_rad(-18), 0, 0))
+	_box(body_visual, Vector3(1.42, 0.50, 0.055), Vector3(0, 1.29, 1.15), glass, Vector3(deg_to_rad(18), 0, 0))
+	_box(body_visual, Vector3(1.98, 0.12, 0.30), Vector3(0, 1.68, 1.30), dark)
+	_box(body_visual, Vector3(1.72, 0.10, 0.16), Vector3(0, 1.02, -2.08), trim)
+	for side in [-1.0, 1.0]:
+		_box(body_visual, Vector3(0.09, 0.15, 0.38), Vector3(side * 0.82, 0.78, -2.12), lamp)
+		_box(body_visual, Vector3(0.34, 0.12, 0.08), Vector3(side * 0.68, 0.78, 2.12), tail)
+		_box(body_visual, Vector3(0.08, 0.20, 0.34), Vector3(side * 0.98, 0.72, 0), dark)
+
+	var wheel_material := _material(Color("#090d13"), 0.0, 0.88)
+	var rim_material := _material(Color("#9baab9"), 0.88, 0.2)
+	for x in [-1.02, 1.02]:
+		for z in [-1.38, 1.38]:
+			var wheel := MeshInstance3D.new()
+			var cylinder := CylinderMesh.new()
+			cylinder.top_radius = 0.43
+			cylinder.bottom_radius = 0.43
+			cylinder.height = 0.28
+			wheel.mesh = cylinder
+			wheel.material_override = wheel_material
+			wheel.position = Vector3(x, 0.43, z)
+			wheel.rotation.x = PI * 0.5
+			body_visual.add_child(wheel)
+			wheel_nodes.append(wheel)
+			var rim := MeshInstance3D.new()
+			var rim_mesh := CylinderMesh.new()
+			rim_mesh.top_radius = 0.23
+			rim_mesh.bottom_radius = 0.23
+			rim_mesh.height = 0.295
+			rim.mesh = rim_mesh
+			rim.material_override = rim_material
+			rim.position = wheel.position
+			rim.rotation = wheel.rotation
+			body_visual.add_child(rim)
+
+	wiper_controller = Node3D.new()
+	wiper_controller.name = "WindshieldWipers"
+	wiper_controller.set_script(WiperController)
+	body_visual.add_child(wiper_controller)
+	wiper_controller.call("build", _material(Color("#151b23"), 0.65, 0.32))
+
+func _physics_process(delta: float) -> void:
+	var forward := -global_transform.basis.z
+	var right := global_transform.basis.x
+	var forward_speed := linear_velocity.dot(forward)
+	var throttle := Input.get_action_strength("accelerate")
+	var brake_input := Input.get_action_strength("brake")
+	steer_input = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
+	var pad := Input.get_connected_joypads()
+	if not pad.is_empty():
+		steer_input = Input.get_joy_axis(pad[0], JOY_AXIS_LEFT_X)
+	var speed_ratio := clampf(absf(forward_speed) / 68.0, 0.0, 1.0)
+	drift_active = Input.is_action_pressed("drift") and speed_ratio > 0.18 and absf(steer_input) > 0.12
+	nitro_active = Input.is_action_pressed("nitro") and nitro_amount > 0.1 and forward_speed > 8.0
+
+	var engine_force := 15800.0
+	if nitro_active:
+		engine_force *= 1.72
+		nitro_amount = maxf(0.0, nitro_amount - 34.0 * delta)
+	else:
+		nitro_amount = minf(100.0, nitro_amount + 4.8 * delta)
+	apply_central_force(forward * throttle * engine_force)
+
+	if brake_input > 0.0:
+		apply_central_force(-forward * signf(forward_speed) * brake_input * 23500.0)
+	elif throttle < 0.05 and absf(forward_speed) > 0.8:
+		apply_central_force(-forward * signf(forward_speed) * 850.0)
+
+	var lateral_speed := linear_velocity.dot(right)
+	var lateral_grip := 850.0 if drift_active else 4300.0
+	apply_central_force(-right * lateral_speed * lateral_grip)
+	apply_central_force(-global_transform.basis.y * forward_speed * forward_speed * 1.15)
+
+	var steering_authority := lerpf(0.12, 1.0, speed_ratio)
+	var yaw_direction := -1.0 if forward_speed >= 0.0 else 1.0
+	apply_torque(Vector3.UP * steer_input * steering_authority * 5600.0 * yaw_direction)
+
+	if forward_speed > 72.0:
+		apply_central_force(-forward * (forward_speed - 72.0) * 1900.0)
+	speed_kmh = linear_velocity.length() * 3.6
+	collision_impulse = maxf(0.0, collision_impulse - delta * 2.6)
+
+func _process(delta: float) -> void:
+	if body_visual == null:
+		return
+	var speed_ratio := clampf(speed_kmh / 245.0, 0.0, 1.0)
+	var target_roll := -steer_input * speed_ratio * (0.08 if drift_active else 0.035)
+	var target_pitch := -0.035 if Input.is_action_pressed("accelerate") else (0.055 if Input.is_action_pressed("brake") else 0.0)
+	body_visual.rotation.z = lerpf(body_visual.rotation.z, target_roll, 1.0 - exp(-delta * 5.5))
+	body_visual.rotation.x = lerpf(body_visual.rotation.x, target_pitch, 1.0 - exp(-delta * 4.0))
+	var wheel_spin := speed_kmh * delta * 0.018
+	for index in range(wheel_nodes.size()):
+		var wheel := wheel_nodes[index]
+		wheel.rotate_x(wheel_spin)
+		if index < 2:
+			wheel.rotation.y = steer_input * 0.28
+	if wiper_controller != null:
+		wiper_controller.call("set_speed", 1.0 + speed_ratio * 0.45)
+
+func set_wipers_enabled(enabled: bool) -> void:
+	if wiper_controller != null:
+		wiper_controller.call("set_enabled", enabled)
+
+func cycle_wiper_color(direction: int) -> String:
+	if wiper_controller == null:
+		return "N/A"
+	return str(wiper_controller.call("cycle_color", direction))
+
+func get_speed_kmh() -> int:
+	return roundi(speed_kmh)
