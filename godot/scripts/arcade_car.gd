@@ -163,7 +163,10 @@ func _physics_process(delta: float) -> void:
 	steer_input = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
 	var pad := Input.get_connected_joypads()
 	if not pad.is_empty():
-		steer_input = Input.get_joy_axis(pad[0], JOY_AXIS_LEFT_X)
+		var pad_id: int = pad[0]
+		steer_input = Input.get_joy_axis(pad_id, JOY_AXIS_LEFT_X)
+		throttle = maxf(throttle, clampf((Input.get_joy_axis(pad_id, JOY_AXIS_TRIGGER_RIGHT) + 1.0) * 0.5, 0.0, 1.0))
+		brake_input = maxf(brake_input, clampf((Input.get_joy_axis(pad_id, JOY_AXIS_TRIGGER_LEFT) + 1.0) * 0.5, 0.0, 1.0))
 	var speed_ratio := clampf(absf(forward_speed) / 68.0, 0.0, 1.0)
 	drift_active = Input.is_action_pressed("drift") and speed_ratio > 0.18 and absf(steer_input) > 0.12
 	nitro_active = Input.is_action_pressed("nitro") and nitro_amount > 0.1 and forward_speed > 8.0
