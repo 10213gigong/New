@@ -4,6 +4,7 @@ const ArcadeCar = preload("res://scripts/arcade_car.gd")
 const ChaseCamera = preload("res://scripts/chase_camera.gd")
 const WeatherController = preload("res://scripts/weather_controller.gd")
 const SkidMarkSystem = preload("res://scripts/skid_mark_system.gd")
+const EchoLineSystem = preload("res://scripts/echo_line.gd")
 const SpeedLinesShader = preload("res://shaders/speed_lines.gdshader")
 
 const TRACK_THEMES: Array[Dictionary] = [
@@ -21,6 +22,8 @@ var weather_controller: Node
 var car: RigidBody3D
 var camera_rig: Node3D
 var skid_system: Node3D
+var echo_system: Node3D
+var echo_label: Label
 var weather_display: String = "CLEAR"
 var hud_label: Label
 var speed_lines_material: ShaderMaterial
@@ -33,6 +36,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_track()
 	_build_car()
+	_build_echo_line()
 	_build_skid_marks()
 	_build_camera()
 	_build_weather()
@@ -229,6 +233,13 @@ func _on_car_body_entered(_body: Node) -> void:
 	if camera_rig != null:
 		camera_rig.call("add_trauma", 0.32)
 
+func _build_echo_line() -> void:
+	echo_system = Node3D.new()
+	echo_system.name = "EchoLineSystem"
+	echo_system.set_script(EchoLineSystem)
+	add_child(echo_system)
+	echo_system.call("configure", car)
+
 func _build_skid_marks() -> void:
 	skid_system = Node3D.new()
 	skid_system.name = "SkidMarkSystem"
@@ -283,11 +294,19 @@ func _build_hud() -> void:
 	footer.add_theme_color_override("font_color", Color("#b8d4e8"))
 	footer.text = "FOV PUNCH · CAMERA LAG · BODY ROLL/PITCH · SUSPENSION-STYLE BOUNCE"
 	layer.add_child(footer)
+	echo_label = Label.new()
+	echo_label.position = Vector2(22.0, 205.0)
+	echo_label.add_theme_font_size_override("font_size", 15)
+	echo_label.add_theme_color_override("font_color", Color("#7ce8ff"))
+	echo_label.text = "ECHO RECORDING LINE"
+	layer.add_child(echo_label)
 
 func _process(_delta: float) -> void:
 	if car != null and speed_lines_material != null:
 		var speed_ratio := clampf(float(car.call("get_speed_kmh")) / 260.0, 0.0, 1.0)
 		speed_lines_material.set_shader_parameter("intensity", speed_ratio)
+	if echo_system != null and echo_label != null:
+		echo_label.text = str(echo_system.call("get_hud_text"))
 
 func _apply_track_theme() -> void:
 	var theme: Dictionary = TRACK_THEMES[track_index]
