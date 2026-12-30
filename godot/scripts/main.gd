@@ -306,7 +306,7 @@ func _build_car() -> void:
 	car = RigidBody3D.new()
 	car.name = "PlayerCar"
 	car.set_script(ArcadeCar)
-	car.position = Vector3(0.0, 0.28, 150.0)
+	car.position = Vector3(0.0, 0.28, 178.0)
 	car.rotation.y = -PI * 0.5
 	car.contact_monitor = true
 	car.max_contacts_reported = 8
