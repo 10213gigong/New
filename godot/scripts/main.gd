@@ -245,7 +245,7 @@ func _add_circuit_scenery(center: Vector3, side: Vector3, seed_value: int, struc
 	var tree_mat := _make_material(palette[(seed_value / 20) % palette.size()], 0.95)
 	var trunk_mat := _make_material(Color("#574635"), 0.9)
 	for offset in [-13.0, 13.0]:
-		var tree_position := outer + side * offset
+		var tree_position: Vector3 = outer + side * float(offset)
 		var trunk := MeshInstance3D.new()
 		var trunk_mesh := CylinderMesh.new()
 		trunk_mesh.top_radius = 0.22
