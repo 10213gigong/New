@@ -270,7 +270,8 @@ func _add_circuit_scenery(center: Vector3, side: Vector3, seed_value: int, struc
 	floodlight_material.emission_energy_multiplier = 2.2
 	_add_box(Vector3(0.82, 0.16, 0.42), pole_position + Vector3(0.0, 8.18, -2.15), floodlight_material)
 	if seed_value % 80 == 0:
-		_add_grandstand(outer + side * 48.0, tangent, structure_material, accent_material)
+		var scenery_tangent := side.cross(Vector3.UP).normalized()
+		_add_grandstand(outer + side * 48.0, scenery_tangent, structure_material, accent_material)
 	if seed_value % 40 == 0:
 		var tower_position := outer + side * 24.0
 		_add_box(Vector3(2.0, 10.0, 2.0), tower_position + Vector3.UP * 5.0, structure_material)
