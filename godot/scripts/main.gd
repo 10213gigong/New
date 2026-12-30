@@ -259,11 +259,48 @@ func _add_circuit_scenery(center: Vector3, side: Vector3, seed_value: int, struc
 		crown.position = tree_position + Vector3.UP * 4.0
 		crown.material_override = tree_mat
 		add_child(crown)
+	# Tall circuit floodlights with emissive fixtures add scale and night-race readability.
+	var pole_position := outer + side * 8.0
+	var pole_material := _make_material(Color("#263442"), 0.48, 0.5)
+	_add_box(Vector3(0.28, 8.5, 0.28), pole_position + Vector3.UP * 4.25, pole_material)
+	_add_box(Vector3(3.2, 0.22, 0.22), pole_position + Vector3(0.0, 8.35, -1.25), pole_material)
+	var floodlight_material := _make_material(Color("#b9eaff"), 0.18, 0.15)
+	floodlight_material.emission_enabled = true
+	floodlight_material.emission = Color("#8edcff")
+	floodlight_material.emission_energy_multiplier = 2.2
+	_add_box(Vector3(0.82, 0.16, 0.42), pole_position + Vector3(0.0, 8.18, -2.15), floodlight_material)
+	if seed_value % 80 == 0:
+		_add_grandstand(outer + side * 48.0, tangent, structure_material, accent_material)
 	if seed_value % 40 == 0:
 		var tower_position := outer + side * 24.0
 		_add_box(Vector3(2.0, 10.0, 2.0), tower_position + Vector3.UP * 5.0, structure_material)
 		_add_box(Vector3(8.0, 1.0, 2.0), tower_position + Vector3.UP * 10.0, structure_material)
 		_add_box(Vector3(5.5, 0.35, 0.3), tower_position + Vector3.UP * 9.8 + Vector3(0.0, 0.0, -1.1), accent_material)
+
+
+func _add_grandstand(position: Vector3, tangent: Vector3, structure_material: Material, accent_material: Material) -> void:
+	var stand := Node3D.new()
+	stand.name = "CircuitGrandstand"
+	stand.position = position
+	stand.rotation.y = atan2(tangent.x, tangent.z)
+	add_child(stand)
+	for row in range(5):
+		var tier := MeshInstance3D.new()
+		var tier_mesh := BoxMesh.new()
+		tier_mesh.size = Vector3(18.0, 0.48, 2.2)
+		tier.mesh = tier_mesh
+		tier.position = Vector3(0.0, 0.65 + float(row) * 0.52, float(row) * 1.65)
+		tier.material_override = structure_material
+		stand.add_child(tier)
+		for seat_index in range(12):
+			var seat := MeshInstance3D.new()
+			var seat_mesh := BoxMesh.new()
+			seat_mesh.size = Vector3(0.72, 0.28, 0.48)
+			seat.mesh = seat_mesh
+			seat.position = Vector3(-8.0 + float(seat_index) * 1.45, 1.02 + float(row) * 0.52, float(row) * 1.65 - 0.22)
+			seat.material_override = accent_material if seat_index % 3 == 0 else structure_material
+			stand.add_child(seat)
+	_add_box(Vector3(20.0, 0.5, 0.6), position + Vector3.UP * 4.0 + Vector3(0.0, 0.0, -3.0), accent_material)
 
 func _add_box(size: Vector3, position: Vector3, material: Material) -> void:
 	var instance := MeshInstance3D.new()
