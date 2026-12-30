@@ -13,7 +13,7 @@ Open this folder as a Godot project:
 - Project file: godot/project.godot
 - Main scene: godot/scenes/main.tscn
 
-The first playable slice is a third-person driving sandbox on a generated road. It is a separate 3D implementation track; the original browser game remains unchanged.
+The current 3D slice is a third-person driving prototype on a closed elliptical coastal circuit. It includes a continuous road mesh and collision surface, alternating kerbs, roadside trees, trackside structures, and a start/finish gantry. It is a separate 3D implementation track; the original browser game remains unchanged.
 
 ## Controls
 - W / Up: accelerate
@@ -32,7 +32,8 @@ The first playable slice is a third-person driving sandbox on a generated road. 
 - Escape: release mouse capture
 
 ## Visual systems in this slice
-- Procedural 3D road mesh and collision
+- Closed-loop coastal circuit with a continuous procedural 3D road mesh and collision
+- Curved kerbs, trackside guard posts, trees, lighting structures and a start/finish gantry
 - Chase camera with spring arm, smoothing and speed-based field-of-view increase
 - Camera trauma/shake on collision
 - Body roll and pitch, four-ray suspension/damper response, wheel travel/rotation and front wheel steering animation
