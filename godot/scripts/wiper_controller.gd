@@ -20,20 +20,20 @@ func build(material: StandardMaterial3D) -> void:
 	wiper_material = material
 	for side in [-1.0, 1.0]:
 		var pivot := Node3D.new()
-		pivot.position = Vector3(side * 0.12, 1.54, -0.91)
+		pivot.position = Vector3(side * 0.12, 1.34, -0.75)
 		add_child(pivot)
 		var blade := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
-		mesh.size = Vector3(1.04, 0.045, 0.055)
+		mesh.size = Vector3(0.72, 0.045, 0.055)
 		blade.mesh = mesh
-		blade.position = Vector3(side * 0.50, 0.0, 0.0)
+		blade.position = Vector3(side * 0.36, 0.0, 0.0)
 		blade.material_override = wiper_material
 		pivot.add_child(blade)
 		var tip := MeshInstance3D.new()
 		var tip_mesh := BoxMesh.new()
-		tip_mesh.size = Vector3(0.12, 0.075, 0.075)
+		tip_mesh.size = Vector3(0.10, 0.065, 0.065)
 		tip.mesh = tip_mesh
-		tip.position = Vector3(side * 1.0, 0.0, 0.0)
+		tip.position = Vector3(side * 0.72, 0.0, 0.0)
 		tip.material_override = wiper_material
 		pivot.add_child(tip)
 		pivots.append(pivot)
@@ -41,13 +41,13 @@ func build(material: StandardMaterial3D) -> void:
 func _process(delta: float) -> void:
 	if not enabled:
 		for pivot in pivots:
-			pivot.rotation.y = lerpf(pivot.rotation.y, 0.0, 1.0 - exp(-delta * 7.0))
+			pivot.rotation.z = lerpf(pivot.rotation.z, 0.0, 1.0 - exp(-delta * 7.0))
 		return
 	sweep_time += delta * sweep_speed
 	var sweep := sin(sweep_time) * 0.78
 	if pivots.size() == 2:
-		pivots[0].rotation.y = sweep
-		pivots[1].rotation.y = -sweep
+		pivots[0].rotation.z = sweep * 0.72
+		pivots[1].rotation.z = -sweep * 0.72
 
 func set_enabled(value: bool) -> void:
 	enabled = value
