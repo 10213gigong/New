@@ -96,6 +96,32 @@ func _box(parent: Node3D, size: Vector3, position: Vector3, material: Material, 
 	parent.add_child(mesh_instance)
 	return mesh_instance
 
+
+func _cylinder(parent: Node3D, radius: float, height: float, position: Vector3, material: Material, sides: int = 20) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = sides
+	part.mesh = mesh
+	part.position = position
+	part.material_override = material
+	parent.add_child(part)
+	return part
+
+func _sphere(parent: Node3D, scale: Vector3, position: Vector3, material: Material) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	part.mesh = mesh
+	part.scale = scale
+	part.position = position
+	part.material_override = material
+	parent.add_child(part)
+	return part
+
 func _build_visuals() -> void:
 	body_visual = Node3D.new()
 	body_visual.name = "BodyVisual"
@@ -108,8 +134,30 @@ func _build_visuals() -> void:
 	var trim := _material(Color("#d9e6ef"), 0.82, 0.22)
 	var lamp := _material(Color("#eaf7ff"), 0.1, 0.15)
 	var tail := _material(Color("#ff304c"), 0.1, 0.2)
+	var carbon := _material(Color("#080e15"), 0.38, 0.3)
+	var accent := _material(Color("#d9f7ff"), 0.68, 0.2)
+	var brake_disc := _material(Color("#687987"), 0.82, 0.3)
+	var vent_dark := _material(Color("#101820"), 0.25, 0.58)
+	# Sculpted aero volumes, hood creases, vents and splitter.
 	_box(body_visual, Vector3(1.92, 0.55, 4.2), Vector3(0, 0.72, 0), paint)
+	_sphere(body_visual, Vector3(0.94, 0.22, 0.78), Vector3(0, 0.91, -1.72), paint)
+	_sphere(body_visual, Vector3(0.94, 0.20, 0.68), Vector3(0, 0.91, 1.72), paint)
 	_box(body_visual, Vector3(1.52, 0.68, 1.82), Vector3(0, 1.27, 0.25), paint)
+	for side in [-1.0, 1.0]:
+		_box(body_visual, Vector3(0.035, 0.018, 1.05), Vector3(side * 0.57, 1.006, -1.35), accent)
+		_box(body_visual, Vector3(0.42, 0.035, 0.28), Vector3(side * 0.43, 1.005, -0.95), vent_dark)
+		_box(body_visual, Vector3(0.12, 0.22, 2.65), Vector3(side * 0.91, 0.48, 0.05), carbon)
+		_box(body_visual, Vector3(0.12, 0.08, 0.58), Vector3(side * 0.98, 0.82, -0.15), paint)
+		_sphere(body_visual, Vector3(0.16, 0.10, 0.24), Vector3(side * 1.03, 1.08, -0.48), paint)
+	_box(body_visual, Vector3(2.08, 0.10, 0.48), Vector3(0, 0.42, -2.13), carbon)
+	_box(body_visual, Vector3(1.55, 0.10, 0.38), Vector3(0, 0.42, 2.13), carbon)
+	# Rear diffuser and raised GT wing.
+	for side in [-0.55, 0.0, 0.55]:
+		_box(body_visual, Vector3(0.055, 0.18, 0.62), Vector3(side, 0.38, 1.94), carbon)
+	for side in [-0.62, 0.62]:
+		_box(body_visual, Vector3(0.09, 0.42, 0.10), Vector3(side, 1.55, 1.58), carbon)
+	_box(body_visual, Vector3(2.05, 0.10, 0.42), Vector3(0, 1.77, 1.58), carbon)
+	_box(body_visual, Vector3(1.82, 0.045, 0.08), Vector3(0, 1.83, 1.58), accent)
 	var windshield := _box(body_visual, Vector3(1.42, 0.56, 0.055), Vector3(0, 1.30, -0.70), glass, Vector3(deg_to_rad(-18), 0, 0))
 	windshield_material = ShaderMaterial.new()
 	windshield_material.shader = WindshieldRainShader
@@ -148,6 +196,18 @@ func _build_visuals() -> void:
 			rim.position = Vector3.ZERO
 			rim.rotation = Vector3.ZERO
 			wheel.add_child(rim)
+			_cylinder(wheel, 0.29, 0.07, Vector3.ZERO, brake_disc, 24)
+			_cylinder(wheel, 0.105, 0.31, Vector3.ZERO, accent, 16)
+			for spoke_index in range(5):
+				var spoke := _box(wheel, Vector3(0.045, 0.025, 0.34), Vector3.ZERO, rim_material)
+				spoke.rotation.y = TAU * float(spoke_index) / 5.0
+
+	# Mirror housings, door shut lines and side markers.
+	for side in [-1.0, 1.0]:
+		_box(body_visual, Vector3(0.24, 0.12, 0.34), Vector3(side * 0.91, 1.35, -0.55), carbon)
+		_box(body_visual, Vector3(0.018, 0.28, 1.22), Vector3(side * 0.965, 0.91, 0.35), dark)
+		_box(body_visual, Vector3(0.035, 0.07, 0.32), Vector3(side * 0.985, 0.78, 0.85), accent)
+		_box(body_visual, Vector3(0.05, 0.12, 0.48), Vector3(side * 0.82, 0.99, 1.28), carbon)
 
 	wiper_controller = Node3D.new()
 	wiper_controller.name = "WindshieldWipers"
