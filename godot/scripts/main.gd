@@ -415,6 +415,9 @@ func _build_car() -> void:
 	car.rotation.y = -PI * 0.5
 	car.contact_monitor = true
 	car.max_contacts_reported = 8
+	car.collision_layer = 1
+	car.collision_mask = 3
+	car.add_to_group("player_vehicle")
 	car.body_entered.connect(_on_car_body_entered)
 	add_child(car)
 
@@ -440,8 +443,8 @@ func _build_rivals() -> void:
 		var rival := CharacterBody3D.new()
 		rival.name = "RivalDriver_%02d" % (index + 1)
 		rival.set_script(RivalDriver)
+		rival.call("configure", float(spec["angle"]), float(spec["lane"]), float(spec["speed"]), spec["color"], car)
 		add_child(rival)
-		rival.call("configure", float(spec["angle"]), float(spec["lane"]), float(spec["speed"]), spec["color"])
 
 func _build_echo_line() -> void:
 	echo_system = Node3D.new()
