@@ -309,7 +309,7 @@ func _apply_track_theme() -> void:
 	else:
 		world_environment.environment.ambient_light_energy = 0.8
 	if hud_label != null:
-		hud_label.text = "APEX RUSH  /  " + str(theme["name"]) + ("  /  NIGHT" if night_mode else "  /  DAY") + "\nWASD / ARROWS · SHIFT NITRO · X DRIFT\n1 CLEAR · 2 RAIN · 3 FOG · 4 SNOW\nT TRACK THEME · N DAY/NIGHT · V WIPERS"
+		hud_label.text = "APEX RUSH  /  " + str(theme["name"]) + ("  /  NIGHT" if night_mode else "  /  DAY") + "  /  " + weather_display + "\nWASD / ARROWS · SHIFT NITRO · X DRIFT\n1 CLEAR · 2 RAIN · 3 FOG · 4 SNOW\nT TRACK THEME · N DAY/NIGHT · V WIPERS"
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
