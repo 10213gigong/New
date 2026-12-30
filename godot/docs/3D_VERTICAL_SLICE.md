@@ -9,7 +9,7 @@
 ## Scene construction
 The main scene creates a procedural road mesh and triangle-mesh collision, a ground collision plane, road markings, curbs, barriers, light poles, a small tree set, a player rigid body, a chase camera and a weather controller.
 
-The vehicle uses a custom RigidBody3D arcade controller. It applies engine force, braking, lateral grip, downforce, yaw torque and four raycast-based spring/damper forces. It also animates wheel spin, front-wheel steering, wheel travel, chassis roll and pitch.
+The vehicle uses a custom RigidBody3D arcade controller. It applies engine force, braking, lateral grip, downforce, yaw torque and four raycast-based spring/damper forces. It also animates wheel spin, front-wheel steering, wheel travel, chassis roll and pitch. A capped procedural mesh records tire marks during drifts.
 
 ## Effects pipeline
 1. WorldEnvironment: procedural sky, filmic tone mapping, glow, SSAO, fog and color adjustments.
@@ -37,7 +37,7 @@ The vehicle uses a custom RigidBody3D arcade controller. It applies engine force
 - The track is a generated open-ended S-curve segment, not a closed circuit with lap gates or AI opponents.
 - Tire friction is a simplified arcade approximation; suspension geometry, tire slip curves, load transfer, differential, braking distribution, aero and damage need calibration.
 - Wipers are visible moving geometry. The glass shader simulates droplets and a stylized cleared arc, not a physically accurate water simulation.
-- Wet grip does not yet alter tire friction. It currently changes asphalt material and tire spray only.
+- Wet and snowy presets also adjust the simplified lateral-grip coefficient. This is a coarse arcade modifier, not a tire model.
 - Snow currently changes the environment and particles; there is no accumulated snow or snow tire grip model.
 - Fog is non-volumetric in this slice. Volumetric fog can be introduced as an optional Forward+ quality tier after profiling.
 - No native motion-vector blur, reflection-probe tuning, SSR, DLSS/FSR integration, dynamic weather transitions or temporal history effects have been validated.
