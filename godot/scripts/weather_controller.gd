@@ -80,6 +80,7 @@ func set_weather(value: int) -> String:
 			road_material.roughness = 0.92
 			road_material.metallic = 0.0
 			car.call("set_windshield_rain", 0.0)
+			car.call("set_surface_grip", 1.0)
 			car.call("set_wipers_enabled", false)
 		Weather.RAIN:
 			weather_name = "RAIN"
@@ -92,6 +93,7 @@ func set_weather(value: int) -> String:
 			road_material.roughness = 0.16
 			road_material.metallic = 0.22
 			car.call("set_windshield_rain", 1.0)
+			car.call("set_surface_grip", 0.78)
 			car.call("set_wipers_enabled", wipers_auto)
 		Weather.FOG:
 			weather_name = "FOG"
@@ -104,6 +106,7 @@ func set_weather(value: int) -> String:
 			road_material.roughness = 0.86
 			road_material.metallic = 0.0
 			car.call("set_windshield_rain", 0.0)
+			car.call("set_surface_grip", 0.94)
 			car.call("set_wipers_enabled", false)
 		Weather.SNOW:
 			weather_name = "SNOW"
@@ -116,8 +119,13 @@ func set_weather(value: int) -> String:
 			road_material.roughness = 0.96
 			road_material.metallic = 0.0
 			car.call("set_windshield_rain", 0.0)
+			car.call("set_surface_grip", 0.58)
 			car.call("set_wipers_enabled", false)
 	return weather_name
+
+func update_base_road_color(color: Color) -> void:
+	base_road_color = color
+	set_weather(current_weather)
 
 func toggle_wipers() -> bool:
 	wipers_auto = not wipers_auto
