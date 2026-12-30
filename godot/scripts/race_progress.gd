@@ -5,6 +5,9 @@ const CHECKPOINT_COUNT := 16
 const RADIUS_X := 132.0
 const RADIUS_Z := 178.0
 
+signal lap_recorded(duration: float)
+signal new_lap_started
+
 var player: RigidBody3D
 var next_checkpoint := 1
 var completed_laps := 0
@@ -54,16 +57,19 @@ func _on_checkpoint_entered(body: Node3D, index: int) -> void:
 		if not lap_started:
 			return
 		last_lap = lap_elapsed
+		lap_recorded.emit(last_lap)
 		completed_laps += 1
 		if last_lap < best_lap:
 			best_lap = last_lap
 		lap_elapsed = 0.0
 		status_text = "LAP %02d COMPLETE" % completed_laps
+		new_lap_started.emit()
 	else:
 		status_text = "CHECKPOINT %02d / %02d" % [index + 1, CHECKPOINT_COUNT]
 		if not lap_started:
 			lap_started = true
 			lap_elapsed = 0.0
+			new_lap_started.emit()
 	next_checkpoint = (index + 1) % CHECKPOINT_COUNT
 
 func _format_time(seconds: float) -> String:
