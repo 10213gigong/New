@@ -123,7 +123,7 @@ func _build_vehicle() -> void:
 			wheel_mesh.bottom_radius = 0.43
 			wheel_mesh.height = 0.28
 			wheel.mesh = wheel_mesh
-			wheel.rotation.x = PI * 0.5
+			wheel.rotation.z = PI * 0.5
 			wheel.position = Vector3(side * 1.02, 0.43, z)
 			wheel.material_override = carbon
 			body_visual.add_child(wheel)
