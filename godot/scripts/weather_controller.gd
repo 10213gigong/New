@@ -71,6 +71,8 @@ func set_weather(value: int) -> String:
 			environment.adjustment_saturation = 1.0
 			environment.adjustment_brightness = 1.0
 			environment.fog_light_color = Color("#9fc7e8")
+			environment.ambient_light_energy = 0.8
+			car.call("set_windshield_rain", 0.0)
 			car.call("set_wipers_enabled", false)
 		Weather.RAIN:
 			weather_name = "RAIN"
@@ -78,6 +80,8 @@ func set_weather(value: int) -> String:
 			environment.adjustment_saturation = 0.82
 			environment.adjustment_brightness = 0.92
 			environment.fog_light_color = Color("#607b98")
+			environment.ambient_light_energy = 0.58
+			car.call("set_windshield_rain", 1.0)
 			car.call("set_wipers_enabled", wipers_auto)
 		Weather.FOG:
 			weather_name = "FOG"
@@ -85,6 +89,8 @@ func set_weather(value: int) -> String:
 			environment.adjustment_saturation = 0.72
 			environment.adjustment_brightness = 0.88
 			environment.fog_light_color = Color("#a9b8c4")
+			environment.ambient_light_energy = 0.62
+			car.call("set_windshield_rain", 0.0)
 			car.call("set_wipers_enabled", false)
 		Weather.SNOW:
 			weather_name = "SNOW"
@@ -92,6 +98,8 @@ func set_weather(value: int) -> String:
 			environment.adjustment_saturation = 0.76
 			environment.adjustment_brightness = 1.06
 			environment.fog_light_color = Color("#d3e0eb")
+			environment.ambient_light_energy = 0.92
+			car.call("set_windshield_rain", 0.0)
 			car.call("set_wipers_enabled", false)
 	return weather_name
 
