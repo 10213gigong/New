@@ -34,13 +34,19 @@ The first playable slice is a third-person driving sandbox on a generated road. 
 ## Visual systems in this slice
 - Procedural 3D road mesh and collision
 - Chase camera with spring arm, smoothing and speed-based field-of-view increase
-- Camera trauma/shake hook
-- Body roll and pitch, wheel rotation and front wheel steering animation
+- Camera trauma/shake on collision
+- Body roll and pitch, four-ray suspension/damper response, wheel travel/rotation and front wheel steering animation
 - Clear, rain, fog and snow weather presets
-- GPU rain/snow particles and speed-sensitive rear tire water spray
+- GPU rain/snow particles, speed-sensitive rear tire water spray and drifting tire smoke
+- Persistent procedural skid marks while drifting
 - Environment fog, filmic tonemapping, glow, ambient occlusion and color adjustments
+- Wet asphalt material response and weather-dependent tire grip
 - Animated windshield wipers with five selectable blade colors
 - Three procedural track palettes and day/night lighting
+
+## Further documentation
+- [Visual effects glossary](docs/VISUAL_EFFECTS_GLOSSARY.md)
+- [3D architecture and limitations](docs/3D_VERTICAL_SLICE.md)
 
 ## Important limits
 - This is a 3D vertical slice, not a finished racing game.
