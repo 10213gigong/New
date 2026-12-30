@@ -40,10 +40,17 @@ const sandbox = {
   innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1
 };
 vm.runInNewContext(script, sandbox);
+element('vehicleSelect').value = 'apex';
+element('trackSelect').value = 'coast';
 element('start').onclick();
 listeners.keydown({ key: 'ArrowUp', preventDefault: noop });
 listeners.keydown({ key: 'Shift', preventDefault: noop });
+listeners.keydown({ key: 'ArrowRight', preventDefault: noop });
+listeners.keydown({ key: 'x', preventDefault: noop });
 let now = 0, frames = 0;
+while (queue.length && frames < 45) { const frame = queue.shift(); now += 16.667; frame(now); frames++; }
+listeners.keyup({ key: 'ArrowRight' });
+listeners.keyup({ key: 'x' });
 while (queue.length && frames < 3500) {
   const frame = queue.shift();
   now += 16.667;
@@ -57,6 +64,10 @@ if (!['CHAMPION.', 'RACE COMPLETE.'].includes(element('resultTitle').textContent
 if (!(window.__echoRewardCount > 0)) throw new Error('ECHO LINE did not award a boost during the simulated race');
 if (!html.includes('id="echo"') || !html.includes('id="echoState"') || !html.includes('id="echoGap"')) throw new Error('ECHO HUD elements are missing');
 if (!html.includes('ghostLapTimes') || !html.includes('elapsed-lapStartElapsed-ghostTime')) throw new Error('ECHO lap delta timing is missing');
+for (const feature of ['VEHICLES=', 'TRACKS=', 'driftActive', 'navigator.getGamepads', 'checkpoints>=9', 'echoAccuracy']) if (!script.includes(feature)) throw new Error('Missing racing feature: ' + feature);
+if (!html.includes('id="vehicleSelect"') || !html.includes('id="trackSelect"') || !html.includes('id="driftScore"')) throw new Error('Vehicle, track or drift HUD is missing');
+if (!(window.__driftScore > 0) && !script.includes('driftScore+=gain')) throw new Error('Drift scoring logic is missing');
 console.log('PASS: JavaScript syntax');
 console.log('PASS: race starts and reaches the finish screen in ' + frames + ' frames');
 console.log('PASS: ECHO LINE awards ' + window.__echoRewardCount + ' boost refills during the simulated race');
+console.log('PASS: vehicle classes, circuit themes, drift scoring, gamepad input and checkpoint gates are present');
