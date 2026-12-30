@@ -78,6 +78,8 @@ const record = JSON.parse(storage.get('apex-rush-record-v1:coast:apex') || 'null
 if (!record || !(record.bestTime > 0) || !(record.bestLap > 0)) throw new Error('Local best race/lap records were not saved');
 if (!script.includes('difficultySelect') || !script.includes('DIFFICULTY=')) throw new Error('AI difficulty settings are missing');
 if (!script.includes('apex-rush-settings-v1')) throw new Error('Persistent game settings are missing');
+if (!script.includes('hitCooldown=1.1') || !script.includes('lateralVelocity+=(carX-c.x)*.65')) throw new Error('Collision cooldown or impact response is missing');
+if (!script.includes("k==='escape'&&mode==='race'")) throw new Error('Escape pause control is missing');
 console.log('PASS: JavaScript syntax');
 console.log('PASS: race starts and reaches the finish screen in ' + frames + ' frames');
 console.log('PASS: ECHO LINE awards ' + window.__echoRewardCount + ' boost refills during the simulated race');
