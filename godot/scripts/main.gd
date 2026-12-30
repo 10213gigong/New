@@ -111,6 +111,15 @@ func _build_track() -> void:
 	ground.position = Vector3(0.0, -0.18, -720.0)
 	ground.material_override = ground_material
 	add_child(ground)
+	var ground_body := StaticBody3D.new()
+	ground_body.name = "GroundCollision"
+	var ground_collision := CollisionShape3D.new()
+	var ground_shape := BoxShape3D.new()
+	ground_shape.size = Vector3(1200.0, 0.2, 1800.0)
+	ground_collision.shape = ground_shape
+	ground_collision.position = Vector3(0.0, -0.30, -720.0)
+	ground_body.add_child(ground_collision)
+	add_child(ground_body)
 
 	var vertices := PackedVector3Array()
 	var indices := PackedInt32Array()
