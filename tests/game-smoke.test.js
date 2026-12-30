@@ -35,8 +35,10 @@ function element(id) {
 }
 const document = { getElementById: element, querySelectorAll: () => [] };
 const window = {};
+const storage = new Map();
+const localStorage = { getItem: key => storage.has(key) ? storage.get(key) : null, setItem: (key, value) => storage.set(key, String(value)) };
 const sandbox = {
-  document, window,
+  document, window, localStorage,
   addEventListener: (name, fn) => { listeners[name] = fn; },
   requestAnimationFrame: fn => queue.push(fn),
   performance: { now: () => 0 },
@@ -45,6 +47,7 @@ const sandbox = {
 vm.runInNewContext(script, sandbox);
 element('vehicleSelect').value = 'apex';
 element('trackSelect').value = 'coast';
+element('difficultySelect').value = 'standard';
 element('start').onclick();
 listeners.keydown({ key: 'ArrowUp', preventDefault: noop });
 listeners.keydown({ key: 'Shift', preventDefault: noop });
@@ -70,7 +73,13 @@ if (!html.includes('ghostLapTimes') || !html.includes('elapsed-lapStartElapsed-g
 for (const feature of ['VEHICLES=', 'TRACKS=', 'driftActive', 'navigator.getGamepads', 'checkpoints>=9', 'echoAccuracy']) if (!script.includes(feature)) throw new Error('Missing racing feature: ' + feature);
 if (!html.includes('id="vehicleSelect"') || !html.includes('id="trackSelect"') || !html.includes('id="driftScore"')) throw new Error('Vehicle, track or drift HUD is missing');
 if (!(window.__driftScore > 0)) throw new Error('Drift scoring did not activate during the simulated race');
+if (!element('resultText').textContent.includes('L1 ') || !element('resultText').textContent.includes('L2 ') || !element('resultText').textContent.includes('L3 ')) throw new Error('Three lap split times were not recorded');
+const record = JSON.parse(storage.get('apex-rush-record-v1:coast:apex') || 'null');
+if (!record || !(record.bestTime > 0) || !(record.bestLap > 0)) throw new Error('Local best race/lap records were not saved');
+if (!script.includes('difficultySelect') || !script.includes('DIFFICULTY=')) throw new Error('AI difficulty settings are missing');
+if (!script.includes('apex-rush-settings-v1')) throw new Error('Persistent game settings are missing');
 console.log('PASS: JavaScript syntax');
 console.log('PASS: race starts and reaches the finish screen in ' + frames + ' frames');
 console.log('PASS: ECHO LINE awards ' + window.__echoRewardCount + ' boost refills during the simulated race');
 console.log('PASS: vehicle classes, circuit themes, drift scoring, gamepad input and checkpoint gates are present');
+console.log('PASS: three lap splits, local best records and persistent AI difficulty settings');
