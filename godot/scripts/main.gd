@@ -323,6 +323,8 @@ func _build_echo_line() -> void:
 	echo_system.set_script(EchoLineSystem)
 	add_child(echo_system)
 	echo_system.call("configure", car)
+	race_progress.connect("lap_recorded", Callable(echo_system, "record_completed_lap"))
+	race_progress.connect("new_lap_started", Callable(echo_system, "begin_new_lap"))
 
 func _build_skid_marks() -> void:
 	skid_system = Node3D.new()
