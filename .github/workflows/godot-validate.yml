@@ -1,7 +1,7 @@
 name: Validate Godot 3D Slice
 on:
   push:
-    branches: [main, feature/godot-3d-weather-slice, feature/godot-echo-line, feature/closed-3d-circuit, feature/lap-checkpoint-system, feature/previous-lap-ghost]
+    branches: [main, feature/godot-3d-weather-slice, feature/godot-echo-line, feature/closed-3d-circuit, feature/lap-checkpoint-system, feature/previous-lap-ghost, feature/3d-rival-drivers]
     paths:
       - "godot/**"
       - ".github/workflows/godot-validate.yml"

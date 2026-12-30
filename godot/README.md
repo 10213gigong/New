@@ -36,6 +36,7 @@ The current 3D slice is a third-person driving prototype on a closed elliptical 
 - Curved kerbs, trackside guard posts, trees, lighting structures and a start/finish gantry
 - 16 ordered checkpoints, lap timer, best-lap and last-lap tracking
 - Previous-lap ghost recording and synchronized replay after completing a lap
+- Three moving 3D rival cars following the circuit on staggered lanes and speeds
 - Chase camera with spring arm, smoothing and speed-based field-of-view increase
 - Camera trauma/shake on collision
 - Body roll and pitch, four-ray suspension/damper response, wheel travel/rotation and front wheel steering animation

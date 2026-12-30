@@ -6,6 +6,7 @@ const WeatherController = preload("res://scripts/weather_controller.gd")
 const SkidMarkSystem = preload("res://scripts/skid_mark_system.gd")
 const EchoLineSystem = preload("res://scripts/echo_line.gd")
 const RaceProgressSystem = preload("res://scripts/race_progress.gd")
+const RivalDriver = preload("res://scripts/rival_driver.gd")
 const SpeedLinesShader = preload("res://shaders/speed_lines.gdshader")
 
 const TRACK_THEMES: Array[Dictionary] = [
@@ -378,7 +379,7 @@ func _build_hud() -> void:
 	footer.position = Vector2(22.0, 170.0)
 	footer.add_theme_font_size_override("font_size", 13)
 	footer.add_theme_color_override("font_color", Color("#b8d4e8"))
-	footer.text = "FOV PUNCH · CAMERA LAG · BODY ROLL/PITCH · SUSPENSION-STYLE BOUNCE"
+	footer.text = "FOV PUNCH · CAMERA LAG · BODY ROLL/PITCH · 3 RIVAL AI DRIVERS"
 	layer.add_child(footer)
 	echo_label = Label.new()
 	echo_label.position = Vector2(22.0, 205.0)
