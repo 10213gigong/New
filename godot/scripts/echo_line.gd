@@ -13,6 +13,12 @@ var samples: Array[Dictionary] = []
 var elapsed := 0.0
 var sample_clock := 0.0
 var ghost: Node3D
+var lap_ghost: Node3D
+var lap_samples: Array[Dictionary] = []
+var previous_lap_samples: Array[Dictionary] = []
+var lap_recording_active := false
+var lap_playback_elapsed := 0.0
+var previous_lap_duration := 0.0
 var echo_delta := 0.0
 var line_accuracy := 0.0
 var echo_charge := 0.0
@@ -21,6 +27,7 @@ var is_ready := false
 func configure(target: RigidBody3D) -> void:
 	player = target
 	_build_ghost()
+	_build_lap_ghost()
 
 func _build_ghost() -> void:
 	ghost = Node3D.new()
@@ -42,6 +49,59 @@ func _build_ghost() -> void:
 	roof.material_override = _ghost_material(Color("#9ceeff"), 0.2)
 	ghost.add_child(roof)
 
+
+func _build_lap_ghost() -> void:
+	lap_ghost = Node3D.new()
+	lap_ghost.name = "PreviousLapGhost"
+	lap_ghost.visible = false
+	add_child(lap_ghost)
+	var body := MeshInstance3D.new()
+	var body_mesh := BoxMesh.new()
+	body_mesh.size = Vector3(1.92, 0.55, 4.2)
+	body.mesh = body_mesh
+	body.position.y = 0.72
+	body.material_override = _ghost_material(Color("#ffb45c"), 0.3)
+	lap_ghost.add_child(body)
+	var roof := MeshInstance3D.new()
+	var roof_mesh := BoxMesh.new()
+	roof_mesh.size = Vector3(1.48, 0.62, 1.72)
+	roof.mesh = roof_mesh
+	roof.position = Vector3(0.0, 1.27, 0.22)
+	roof.material_override = _ghost_material(Color("#ffe0ad"), 0.22)
+	lap_ghost.add_child(roof)
+
+func begin_new_lap() -> void:
+	lap_samples.clear()
+	lap_playback_elapsed = 0.0
+	lap_recording_active = true
+	if player != null:
+		lap_samples.append({"time": 0.0, "transform": player.global_transform})
+
+func record_completed_lap(duration: float) -> void:
+	if lap_samples.size() >= 2:
+		previous_lap_samples = lap_samples.duplicate(true)
+		previous_lap_duration = duration
+		lap_ghost.visible = true
+	lap_recording_active = false
+
+func _update_previous_lap_ghost() -> void:
+	if previous_lap_samples.size() < 2 or lap_playback_elapsed > previous_lap_duration:
+		lap_ghost.visible = false
+		return
+	var left_index := 0
+	for index in range(previous_lap_samples.size() - 1):
+		if float(previous_lap_samples[index + 1]["time"]) >= lap_playback_elapsed:
+			left_index = index
+			break
+	var left: Dictionary = previous_lap_samples[left_index]
+	var right: Dictionary = previous_lap_samples[min(left_index + 1, previous_lap_samples.size() - 1)]
+	var span := maxf(0.001, float(right["time"]) - float(left["time"]))
+	var weight := clampf((lap_playback_elapsed - float(left["time"])) / span, 0.0, 1.0)
+	var old_transform: Transform3D = left["transform"]
+	var next_transform: Transform3D = right["transform"]
+	lap_ghost.global_transform = old_transform.interpolate_with(next_transform, weight)
+	lap_ghost.visible = true
+
 func _ghost_material(color: Color, alpha: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(color.r, color.g, color.b, alpha)
@@ -60,8 +120,13 @@ func _process(delta: float) -> void:
 	if sample_clock >= SAMPLE_INTERVAL:
 		sample_clock = fmod(sample_clock, SAMPLE_INTERVAL)
 		samples.append({"time": elapsed, "transform": player.global_transform, "speed": float(player.call("get_speed_kmh"))})
+		if lap_recording_active:
+			lap_samples.append({"time": lap_playback_elapsed, "transform": player.global_transform})
 		_trim_samples()
 	_update_replay()
+	if lap_recording_active:
+		lap_playback_elapsed += delta
+	_update_previous_lap_ghost()
 	_update_line_score(delta)
 
 func _trim_samples() -> void:
@@ -110,4 +175,4 @@ func _update_line_score(delta: float) -> void:
 
 func get_hud_text() -> String:
 	var state := "REPLAY LIVE" if is_ready else "RECORDING LINE"
-	return "ECHO %s  Δ %+.0f km/h\nLINE ACCURACY %d%%  /  CHARGE %d%%" % [state, echo_delta, roundi(line_accuracy * 100.0), roundi(echo_charge)]
+	return "ECHO %s  Δ %+.0f km/h\nLINE ACCURACY %d%%  /  CHARGE %d%%\nPREVIOUS LAP GHOST: %s" % [state, echo_delta, roundi(line_accuracy * 100.0), roundi(echo_charge), "READY" if previous_lap_samples.size() >= 2 else "WAITING FOR LAP"]
