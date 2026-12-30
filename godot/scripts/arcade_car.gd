@@ -16,6 +16,7 @@ var nitro_amount: float = 100.0
 var nitro_active: bool = false
 var drift_active: bool = false
 var collision_impulse: float = 0.0
+var surface_grip: float = 1.0
 var paint_color: Color = Color("#39cce8")
 
 func _ready() -> void:
@@ -196,7 +197,7 @@ func _physics_process(delta: float) -> void:
 			apply_force(normal * spring_force, offset)
 
 	var lateral_speed := linear_velocity.dot(right)
-	var lateral_grip := 850.0 if drift_active else 4300.0
+	var lateral_grip := (850.0 if drift_active else 4300.0) * surface_grip
 	apply_central_force(-right * lateral_speed * lateral_grip)
 	apply_central_force(-global_transform.basis.y * forward_speed * forward_speed * 1.15)
 
@@ -234,6 +235,9 @@ func _process(delta: float) -> void:
 			wheel.rotation.y = steer_input * 0.28
 	if wiper_controller != null:
 		wiper_controller.call("set_speed", 1.0 + speed_ratio * 0.45)
+
+func set_surface_grip(value: float) -> void:
+	surface_grip = clampf(value, 0.35, 1.15)
 
 func set_windshield_rain(amount: float) -> void:
 	if windshield_material != null:
