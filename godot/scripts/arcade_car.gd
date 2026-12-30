@@ -223,6 +223,12 @@ func _process(delta: float) -> void:
 	var wheel_spin := speed_kmh * delta * 0.018
 	for index in range(wheel_nodes.size()):
 		var wheel := wheel_nodes[index]
+		if index < suspension_rays.size() and suspension_rays[index].is_colliding():
+			var spring_length := suspension_rays[index].global_position.distance_to(suspension_rays[index].get_collision_point())
+			var compression := clampf(0.64 - spring_length, 0.0, 0.22)
+			wheel.position.y = lerpf(wheel.position.y, 0.43 + compression, 1.0 - exp(-delta * 12.0))
+		else:
+			wheel.position.y = lerpf(wheel.position.y, 0.43, 1.0 - exp(-delta * 8.0))
 		wheel.rotate_x(wheel_spin)
 		if index < 2:
 			wheel.rotation.y = steer_input * 0.28
