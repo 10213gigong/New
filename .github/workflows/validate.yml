@@ -15,21 +15,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate inline JavaScript and game structure
-        run: |
-          node <<'NODE'
-          const fs = require('node:fs');
-          const vm = require('node:vm');
-          const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-          if (!scripts.length) throw new Error('No inline game script found');
-          for (const script of scripts) new vm.Script(script[1]);
-          for (const id of ['game','start','pause','resume','restart','again','speed','place','lap','time','nitro']) {
-            if (!html.includes('id="' + id + '"')) throw new Error('Missing UI element: ' + id);
-          }
-          for (const feature of ['function update(dt)','function render()','function finish()','function reset()']) {
-            if (!html.includes(feature)) throw new Error('Missing game function: ' + feature);
-          }
-          if (!html.includes('const ROAD=42000')) throw new Error('Expected three-lap race distance is missing');
-          console.log('PASS: inline JavaScript syntax, required UI, and core game functions');
-          NODE
+      - name: Run gameplay smoke tests
+        run: node tests/game-smoke.test.js
