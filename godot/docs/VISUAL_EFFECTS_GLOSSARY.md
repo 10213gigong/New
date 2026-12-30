@@ -21,14 +21,14 @@ This glossary names the effects used in the Godot 3D slice and separates impleme
 | Wiper animation | Mechanical wiper arms sweep across the windshield | Implemented procedural geometry |
 | Material customization | Change the wiper blade's material color | Five color choices |
 | Weather presets | Environment and particle state changes for weather | Clear, rain, fog and snow |
-| Wet asphalt response | Road albedo, roughness and metallic response change in rain | Simple material parameter preset |
+| Wet asphalt response | Road albedo, roughness and metallic response change in rain | Simple material preset plus reduced arcade lateral grip |
 | Fog / volumetric fog | Distance haze or light-scattering fog volume | Depth/exponential fog only; volumetric fog is a later quality tier |
 | Color grading | Saturation, brightness and overall color mood | Per-weather adjustments |
 | Tone mapping | Maps HDR lighting to display range | Filmic |
 | Bloom / glow | Bright lights bleed into nearby pixels | Enabled at restrained intensity |
 | SSAO | Screen-space ambient occlusion adds contact depth | Enabled |
 | Day/night lighting | Sky and key-light color/intensity shift | Day/night toggle |
-| Skid marks | Persistent tire marks on the road surface | Not implemented |
+| Skid marks | Persistent tire marks on the road surface | Procedural mesh segments while drifting; capped history |
 | Tire temperature / wet grip | Tire state changes grip over time | Not implemented |
 
 ## Design guardrails
