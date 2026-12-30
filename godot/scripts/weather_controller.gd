@@ -6,6 +6,8 @@ enum Weather { CLEAR, RAIN, FOG, SNOW }
 var environment: Environment
 var camera: Camera3D
 var car: Node3D
+var road_material: StandardMaterial3D
+var base_road_color: Color = Color("#303943")
 var rain_particles: GPUParticles3D
 var snow_particles: GPUParticles3D
 var spray_particles: GPUParticles3D
@@ -13,10 +15,12 @@ var current_weather: int = Weather.CLEAR
 var weather_name: String = "CLEAR"
 var wipers_auto: bool = true
 
-func configure(world_environment: WorldEnvironment, follow_camera: Camera3D, player_car: Node3D) -> void:
+func configure(world_environment: WorldEnvironment, follow_camera: Camera3D, player_car: Node3D, circuit_material: StandardMaterial3D) -> void:
 	environment = world_environment.environment
 	camera = follow_camera
 	car = player_car
+	road_material = circuit_material
+	base_road_color = circuit_material.albedo_color
 	_build_emitters()
 	set_weather(Weather.CLEAR)
 
@@ -72,6 +76,9 @@ func set_weather(value: int) -> String:
 			environment.adjustment_brightness = 1.0
 			environment.fog_light_color = Color("#9fc7e8")
 			environment.ambient_light_energy = 0.8
+			road_material.albedo_color = base_road_color
+			road_material.roughness = 0.92
+			road_material.metallic = 0.0
 			car.call("set_windshield_rain", 0.0)
 			car.call("set_wipers_enabled", false)
 		Weather.RAIN:
@@ -81,6 +88,9 @@ func set_weather(value: int) -> String:
 			environment.adjustment_brightness = 0.92
 			environment.fog_light_color = Color("#607b98")
 			environment.ambient_light_energy = 0.58
+			road_material.albedo_color = base_road_color.darkened(0.28)
+			road_material.roughness = 0.16
+			road_material.metallic = 0.22
 			car.call("set_windshield_rain", 1.0)
 			car.call("set_wipers_enabled", wipers_auto)
 		Weather.FOG:
@@ -90,6 +100,9 @@ func set_weather(value: int) -> String:
 			environment.adjustment_brightness = 0.88
 			environment.fog_light_color = Color("#a9b8c4")
 			environment.ambient_light_energy = 0.62
+			road_material.albedo_color = base_road_color.lightened(0.08)
+			road_material.roughness = 0.86
+			road_material.metallic = 0.0
 			car.call("set_windshield_rain", 0.0)
 			car.call("set_wipers_enabled", false)
 		Weather.SNOW:
@@ -99,6 +112,9 @@ func set_weather(value: int) -> String:
 			environment.adjustment_brightness = 1.06
 			environment.fog_light_color = Color("#d3e0eb")
 			environment.ambient_light_energy = 0.92
+			road_material.albedo_color = Color("#aab8c4")
+			road_material.roughness = 0.96
+			road_material.metallic = 0.0
 			car.call("set_windshield_rain", 0.0)
 			car.call("set_wipers_enabled", false)
 	return weather_name
@@ -117,3 +133,5 @@ func _process(_delta: float) -> void:
 		if car.has_method("get_speed_kmh"):
 			speed_ratio = clampf(float(car.call("get_speed_kmh")) / 220.0, 0.0, 1.0)
 		spray_particles.amount_ratio = speed_ratio if current_weather == Weather.RAIN else 0.0
+		spray_particles.global_position = car.global_position + car.global_transform.basis.z * 2.0 + Vector3(0.0, 0.28, 0.0)
+		spray_particles.global_rotation = car.global_rotation
