@@ -1,0 +1,346 @@
+extends Node3D
+
+const ArcadeCar = preload("res://scripts/arcade_car.gd")
+const ChaseCamera = preload("res://scripts/chase_camera.gd")
+const WeatherController = preload("res://scripts/weather_controller.gd")
+const SkidMarkSystem = preload("res://scripts/skid_mark_system.gd")
+const SpeedLinesShader = preload("res://shaders/speed_lines.gdshader")
+
+const TRACK_THEMES: Array[Dictionary] = [
+	{"name": "SUNSET COAST", "sky_top": Color("#173a5a"), "sky_horizon": Color("#f0a77d"), "ground": Color("#6d978a"), "road": Color("#303943"), "sun": Color("#ffe0b0"), "light": Color("#ffe0c0")},
+	{"name": "NEON METRO", "sky_top": Color("#07152d"), "sky_horizon": Color("#573c78"), "ground": Color("#26394c"), "road": Color("#252d3c"), "sun": Color("#a8dfff"), "light": Color("#a8cfff")},
+	{"name": "ALPINE PASS", "sky_top": Color("#244b68"), "sky_horizon": Color("#c5d7e4"), "ground": Color("#587c70"), "road": Color("#46525b"), "sun": Color("#f5f2dc"), "light": Color("#e5efff")}
+]
+
+var world_environment: WorldEnvironment
+var sky_material: ProceduralSkyMaterial
+var sun: DirectionalLight3D
+var ground_material: StandardMaterial3D
+var road_material: StandardMaterial3D
+var weather_controller: Node
+var car: RigidBody3D
+var camera_rig: Node3D
+var skid_system: Node3D
+var weather_display: String = "CLEAR"
+var hud_label: Label
+var speed_lines_material: ShaderMaterial
+var track_index: int = 0
+var night_mode: bool = false
+var wiper_color_name: String = "Graphite"
+
+func _ready() -> void:
+	_setup_input_map()
+	_build_environment()
+	_build_track()
+	_build_car()
+	_build_skid_marks()
+	_build_camera()
+	_build_weather()
+	_build_hud()
+	_apply_track_theme()
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+func _setup_input_map() -> void:
+	var actions := {
+		"accelerate": [KEY_W, KEY_UP],
+		"brake": [KEY_S, KEY_DOWN],
+		"steer_left": [KEY_A, KEY_LEFT],
+		"steer_right": [KEY_D, KEY_RIGHT],
+		"nitro": [KEY_SHIFT, KEY_SPACE],
+		"drift": [KEY_X]
+	}
+	for action in actions:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		for keycode in actions[action]:
+			var event := InputEventKey.new()
+			event.physical_keycode = keycode
+			if not InputMap.action_has_event(action, event):
+				InputMap.action_add_event(action, event)
+
+func _build_environment() -> void:
+	world_environment = WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	sky_material = ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color("#173a5a")
+	sky_material.sky_horizon_color = Color("#f0a77d")
+	sky_material.ground_bottom_color = Color("#263c4b")
+	sky_material.ground_horizon_color = Color("#82939a")
+	sky.sky_material = sky_material
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.8
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_enabled = true
+	env.glow_intensity = 0.42
+	env.glow_strength = 0.75
+	env.glow_bloom = 0.08
+	env.ssao_enabled = true
+	env.ssao_radius = 1.6
+	env.ssao_intensity = 1.1
+	env.fog_enabled = true
+	env.fog_density = 0.0015
+	env.fog_light_color = Color("#9fc7e8")
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.0
+	env.adjustment_brightness = 1.0
+	world_environment.environment = env
+	add_child(world_environment)
+
+	sun = DirectionalLight3D.new()
+	sun.name = "KeySun"
+	sun.rotation_degrees = Vector3(-38.0, -28.0, 0.0)
+	sun.light_color = Color("#ffe0c0")
+	sun.light_energy = 1.45
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 150.0
+	add_child(sun)
+
+func _make_material(color: Color, roughness: float = 0.85, metallic: float = 0.0) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
+	return material
+
+func _build_track() -> void:
+	ground_material = _make_material(Color("#6d978a"))
+	road_material = _make_material(Color("#303943"), 0.92)
+	var ground := MeshInstance3D.new()
+	var ground_mesh := PlaneMesh.new()
+	ground_mesh.size = Vector2(1200.0, 1800.0)
+	ground.mesh = ground_mesh
+	ground.position = Vector3(0.0, -0.18, -720.0)
+	ground.material_override = ground_material
+	add_child(ground)
+	var ground_body := StaticBody3D.new()
+	ground_body.name = "GroundCollision"
+	var ground_collision := CollisionShape3D.new()
+	var ground_shape := BoxShape3D.new()
+	ground_shape.size = Vector3(1200.0, 0.2, 1800.0)
+	ground_collision.shape = ground_shape
+	ground_collision.position = Vector3(0.0, -0.30, -720.0)
+	ground_body.add_child(ground_collision)
+	add_child(ground_body)
+
+	var vertices := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var uvs := PackedVector2Array()
+	var segment_count := 360
+	var road_half_width := 9.0
+	for index in range(segment_count + 1):
+		var z := -float(index) * 5.0
+		var center_x := sin(float(index) * 0.036) * 22.0 + sin(float(index) * 0.011) * 10.0
+		vertices.append(Vector3(center_x - road_half_width, 0.0, z))
+		vertices.append(Vector3(center_x + road_half_width, 0.0, z))
+		uvs.append(Vector2(0.0, float(index)))
+		uvs.append(Vector2(1.0, float(index)))
+		if index < segment_count:
+			var base := index * 2
+			indices.append_array(PackedInt32Array([base, base + 1, base + 2, base + 1, base + 3, base + 2]))
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var road_mesh := ArrayMesh.new()
+	road_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var road_instance := MeshInstance3D.new()
+	road_instance.name = "ProceduralRaceRoad"
+	road_instance.mesh = road_mesh
+	road_instance.material_override = road_material
+	add_child(road_instance)
+
+	var road_body := StaticBody3D.new()
+	road_body.name = "RoadCollision"
+	var road_collision := CollisionShape3D.new()
+	road_collision.shape = road_mesh.create_trimesh_shape()
+	road_body.add_child(road_collision)
+	add_child(road_body)
+
+	var white := _make_material(Color("#e5edf3"), 0.8)
+	var red := _make_material(Color("#e84d60"), 0.7)
+	var barrier_material := _make_material(Color("#aab6c2"), 0.7, 0.2)
+	for index in range(180):
+		var z := -float(index) * 10.0
+		var center_x := sin(float(index) * 0.072) * 22.0 + sin(float(index) * 0.022) * 10.0
+		if index % 2 == 0:
+			_add_box(Vector3(0.16, 0.025, 4.2), Vector3(center_x, 0.035, z), white)
+		for side in [-1.0, 1.0]:
+			if index % 3 == 0:
+				var curb_material := red if index % 2 == 0 else white
+				_add_box(Vector3(0.62, 0.16, 4.8), Vector3(center_x + side * 9.2, 0.04, z), curb_material)
+			if index % 10 == 0:
+				_add_box(Vector3(0.35, 0.9, 0.35), Vector3(center_x + side * 11.2, 0.42, z), barrier_material)
+			if index % 18 == 0:
+				_add_roadside_prop(Vector3(center_x + side * 18.0, 0.0, z), index, side)
+
+func _add_box(size: Vector3, position: Vector3, material: Material) -> void:
+	var instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	instance.mesh = mesh
+	instance.position = position
+	instance.material_override = material
+	add_child(instance)
+
+func _add_roadside_prop(position: Vector3, seed_value: int, side: float) -> void:
+	var pole_material := _make_material(Color("#303d4c"), 0.5, 0.45)
+	var light_material := _make_material(Color("#9feaff"), 0.18, 0.1)
+	light_material.emission_enabled = true
+	light_material.emission = Color("#65cfff")
+	light_material.emission_energy_multiplier = 1.2
+	_add_box(Vector3(0.18, 5.0, 0.18), position + Vector3(0.0, 2.5, 0.0), pole_material)
+	_add_box(Vector3(1.8, 0.14, 0.16), position + Vector3(-side * 0.8, 4.8, 0.0), pole_material)
+	_add_box(Vector3(0.62, 0.12, 0.3), position + Vector3(-side * 1.25, 4.7, 0.0), light_material)
+	if seed_value % 36 == 0:
+		var trunk_material := _make_material(Color("#574635"))
+		var trunk := MeshInstance3D.new()
+		var trunk_mesh := CylinderMesh.new()
+		trunk_mesh.top_radius = 0.18
+		trunk_mesh.bottom_radius = 0.3
+		trunk_mesh.height = 2.4
+		trunk.mesh = trunk_mesh
+		trunk.position = position + Vector3(side * 3.0, 1.2, 0.0)
+		trunk.material_override = trunk_material
+		add_child(trunk)
+		var foliage := MeshInstance3D.new()
+		var foliage_mesh := SphereMesh.new()
+		foliage_mesh.radius = 1.25
+		foliage_mesh.height = 2.5
+		foliage.mesh = foliage_mesh
+		foliage.position = trunk.position + Vector3(0.0, 1.65, 0.0)
+		foliage.material_override = _make_material(Color("#245244"))
+		add_child(foliage)
+
+func _build_car() -> void:
+	car = RigidBody3D.new()
+	car.name = "PlayerCar"
+	car.set_script(ArcadeCar)
+	car.position = Vector3(0.0, 0.28, 4.0)
+	car.contact_monitor = true
+	car.max_contacts_reported = 8
+	car.body_entered.connect(_on_car_body_entered)
+	add_child(car)
+
+func _on_car_body_entered(_body: Node) -> void:
+	if camera_rig != null:
+		camera_rig.call("add_trauma", 0.32)
+
+func _build_skid_marks() -> void:
+	skid_system = Node3D.new()
+	skid_system.name = "SkidMarkSystem"
+	skid_system.set_script(SkidMarkSystem)
+	add_child(skid_system)
+	skid_system.call("configure", car)
+
+func _build_camera() -> void:
+	camera_rig = Node3D.new()
+	camera_rig.name = "ChaseCameraRig"
+	camera_rig.set_script(ChaseCamera)
+	add_child(camera_rig)
+	camera_rig.call("set_target", car)
+
+func _build_weather() -> void:
+	weather_controller = Node3D.new()
+	weather_controller.name = "WeatherSystem"
+	weather_controller.set_script(WeatherController)
+	add_child(weather_controller)
+	weather_controller.call("configure", world_environment, camera_rig.get_node("CameraSpringArm/RaceCamera"), car, road_material)
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "RaceHUD"
+	add_child(layer)
+	var speed_overlay := ColorRect.new()
+	speed_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	speed_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	speed_lines_material = ShaderMaterial.new()
+	speed_lines_material.shader = SpeedLinesShader
+	speed_lines_material.set_shader_parameter("intensity", 0.0)
+	speed_overlay.material = speed_lines_material
+	layer.add_child(speed_overlay)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(22.0, 20.0)
+	panel.custom_minimum_size = Vector2(390.0, 138.0)
+	layer.add_child(panel)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 16)
+	margin.add_theme_constant_override("margin_right", 16)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_bottom", 12)
+	panel.add_child(margin)
+	hud_label = Label.new()
+	hud_label.add_theme_font_size_override("font_size", 17)
+	hud_label.add_theme_color_override("font_color", Color("#eaf6ff"))
+	hud_label.text = "APEX RUSH  /  3D TECH DEMO\nWASD / ARROWS · SHIFT NITRO · X DRIFT\n1 CLEAR · 2 RAIN · 3 FOG · 4 SNOW\nT TRACK THEME · N DAY/NIGHT · V WIPERS"
+	margin.add_child(hud_label)
+	var footer := Label.new()
+	footer.position = Vector2(22.0, 170.0)
+	footer.add_theme_font_size_override("font_size", 13)
+	footer.add_theme_color_override("font_color", Color("#b8d4e8"))
+	footer.text = "FOV PUNCH · CAMERA LAG · BODY ROLL/PITCH · SUSPENSION-STYLE BOUNCE"
+	layer.add_child(footer)
+
+func _process(_delta: float) -> void:
+	if car != null and speed_lines_material != null:
+		var speed_ratio := clampf(float(car.call("get_speed_kmh")) / 260.0, 0.0, 1.0)
+		speed_lines_material.set_shader_parameter("intensity", speed_ratio)
+
+func _apply_track_theme() -> void:
+	var theme: Dictionary = TRACK_THEMES[track_index]
+	sky_material.sky_top_color = theme["sky_top"]
+	sky_material.sky_horizon_color = theme["sky_horizon"]
+	sky_material.ground_bottom_color = theme["ground"].darkened(0.32)
+	sky_material.ground_horizon_color = theme["ground"]
+	ground_material.albedo_color = theme["ground"]
+	road_material.albedo_color = theme["road"]
+	if weather_controller != null:
+		weather_controller.call("update_base_road_color", theme["road"])
+	sun.light_color = theme["light"]
+	sun.light_energy = 0.45 if night_mode else 1.45
+	if night_mode:
+		sky_material.sky_top_color = theme["sky_top"].darkened(0.72)
+		sky_material.sky_horizon_color = theme["sky_horizon"].darkened(0.48)
+		sun.light_energy = 0.18
+		world_environment.environment.ambient_light_energy = 0.35
+	else:
+		world_environment.environment.ambient_light_energy = 0.8
+	if hud_label != null:
+		hud_label.text = "APEX RUSH  /  " + str(theme["name"]) + ("  /  NIGHT" if night_mode else "  /  DAY") + "  /  " + weather_display + "\nWASD / ARROWS · SHIFT NITRO · X DRIFT\n1 CLEAR · 2 RAIN · 3 FOG · 4 SNOW\nT TRACK THEME · N DAY/NIGHT · V WIPERS"
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	match event.keycode:
+		KEY_1:
+			weather_display = str(weather_controller.call("set_weather", 0))
+			_apply_track_theme()
+		KEY_2:
+			weather_display = str(weather_controller.call("set_weather", 1))
+			_apply_track_theme()
+		KEY_3:
+			weather_display = str(weather_controller.call("set_weather", 2))
+			_apply_track_theme()
+		KEY_4:
+			weather_display = str(weather_controller.call("set_weather", 3))
+			_apply_track_theme()
+		KEY_T:
+			track_index = (track_index + 1) % TRACK_THEMES.size()
+			_apply_track_theme()
+		KEY_N:
+			night_mode = not night_mode
+			_apply_track_theme()
+		KEY_V:
+			var enabled: bool = weather_controller.call("toggle_wipers")
+			hud_label.text += "\nWIPERS: " + ("ON" if enabled else "OFF")
+		KEY_BRACKETLEFT:
+			wiper_color_name = str(car.call("cycle_wiper_color", -1))
+			hud_label.text += "\nWIPER COLOR: " + wiper_color_name
+		KEY_BRACKETRIGHT:
+			wiper_color_name = str(car.call("cycle_wiper_color", 1))
+			hud_label.text += "\nWIPER COLOR: " + wiper_color_name
+		KEY_ESCAPE:
+			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
