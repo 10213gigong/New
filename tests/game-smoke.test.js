@@ -9,6 +9,9 @@ new vm.Script(script);
 const rewardHook = 'nitro=Math.min(100,nitro+24);echoFlash=1.25;beep(920,.16);';
 if (!script.includes(rewardHook)) throw new Error('ECHO reward hook not found');
 script = script.replace(rewardHook, 'nitro=Math.min(100,nitro+24);echoFlash=1.25;window.__echoRewardCount=(window.__echoRewardCount||0)+1;beep(920,.16);');
+const driftHook = 'driftScore+=gain;driftCombo+=gain;';
+if (!script.includes(driftHook)) throw new Error('Drift scoring hook not found');
+script = script.replace(driftHook, 'driftScore+=gain;window.__driftScore=(window.__driftScore||0)+gain;driftCombo+=gain;');
 const elements = Object.create(null);
 const listeners = Object.create(null);
 const queue = [];
@@ -66,7 +69,7 @@ if (!html.includes('id="echo"') || !html.includes('id="echoState"') || !html.inc
 if (!html.includes('ghostLapTimes') || !html.includes('elapsed-lapStartElapsed-ghostTime')) throw new Error('ECHO lap delta timing is missing');
 for (const feature of ['VEHICLES=', 'TRACKS=', 'driftActive', 'navigator.getGamepads', 'checkpoints>=9', 'echoAccuracy']) if (!script.includes(feature)) throw new Error('Missing racing feature: ' + feature);
 if (!html.includes('id="vehicleSelect"') || !html.includes('id="trackSelect"') || !html.includes('id="driftScore"')) throw new Error('Vehicle, track or drift HUD is missing');
-if (!(window.__driftScore > 0) && !script.includes('driftScore+=gain')) throw new Error('Drift scoring logic is missing');
+if (!(window.__driftScore > 0)) throw new Error('Drift scoring did not activate during the simulated race');
 console.log('PASS: JavaScript syntax');
 console.log('PASS: race starts and reaches the finish screen in ' + frames + ' frames');
 console.log('PASS: ECHO LINE awards ' + window.__echoRewardCount + ' boost refills during the simulated race');
