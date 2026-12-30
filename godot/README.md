@@ -34,6 +34,7 @@ The current 3D slice is a third-person driving prototype on a closed elliptical 
 ## Visual systems in this slice
 - Closed-loop coastal circuit with a continuous procedural 3D road mesh and collision
 - Curved kerbs, trackside guard posts, trees, lighting structures and a start/finish gantry
+- 16 ordered checkpoints, lap timer, best-lap and last-lap tracking
 - Chase camera with spring arm, smoothing and speed-based field-of-view increase
 - Camera trauma/shake on collision
 - Body roll and pitch, four-ray suspension/damper response, wheel travel/rotation and front wheel steering animation

@@ -5,6 +5,7 @@ const ChaseCamera = preload("res://scripts/chase_camera.gd")
 const WeatherController = preload("res://scripts/weather_controller.gd")
 const SkidMarkSystem = preload("res://scripts/skid_mark_system.gd")
 const EchoLineSystem = preload("res://scripts/echo_line.gd")
+const RaceProgressSystem = preload("res://scripts/race_progress.gd")
 const SpeedLinesShader = preload("res://shaders/speed_lines.gdshader")
 
 const TRACK_THEMES: Array[Dictionary] = [
@@ -24,6 +25,8 @@ var camera_rig: Node3D
 var skid_system: Node3D
 var echo_system: Node3D
 var echo_label: Label
+var race_progress: Node3D
+var race_label: Label
 var weather_display: String = "CLEAR"
 var hud_label: Label
 var speed_lines_material: ShaderMaterial
@@ -303,7 +306,7 @@ func _build_car() -> void:
 	car = RigidBody3D.new()
 	car.name = "PlayerCar"
 	car.set_script(ArcadeCar)
-	car.position = Vector3(0.0, 0.28, 150.0)
+	car.position = Vector3(0.0, 0.28, 178.0)
 	car.rotation.y = -PI * 0.5
 	car.contact_monitor = true
 	car.max_contacts_reported = 8
