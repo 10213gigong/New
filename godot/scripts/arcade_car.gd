@@ -2,9 +2,13 @@ extends RigidBody3D
 class_name ApexArcadeCar
 
 const WiperController = preload("res://scripts/wiper_controller.gd")
+const WindshieldRainShader = preload("res://shaders/windshield_rain.gdshader")
 
 var body_visual: Node3D
 var wheel_nodes: Array[MeshInstance3D] = []
+var suspension_rays: Array[RayCast3D] = []
+var windshield_material: ShaderMaterial
+var drift_smoke: GPUParticles3D
 var wiper_controller: Node3D
 var steer_input: float = 0.0
 var speed_kmh: float = 0.0
@@ -22,7 +26,9 @@ func _ready() -> void:
 	can_sleep = false
 	continuous_cd = true
 	_build_collision()
+	_build_suspension()
 	_build_visuals()
+	_build_drift_smoke()
 
 func _build_collision() -> void:
 	var collision := CollisionShape3D.new()
@@ -31,6 +37,45 @@ func _build_collision() -> void:
 	collision.shape = shape
 	collision.position.y = 0.72
 	add_child(collision)
+
+func _build_suspension() -> void:
+	for x in [-0.82, 0.82]:
+		for z in [-1.38, 1.38]:
+			var ray := RayCast3D.new()
+			ray.position = Vector3(x, 0.44, z)
+			ray.target_position = Vector3(0.0, -0.88, 0.0)
+			ray.collision_mask = 1
+			ray.enabled = true
+			add_child(ray)
+			suspension_rays.append(ray)
+
+func _build_drift_smoke() -> void:
+	drift_smoke = GPUParticles3D.new()
+	drift_smoke.name = "RearTireSmoke"
+	drift_smoke.amount = 90
+	drift_smoke.lifetime = 0.9
+	drift_smoke.local_coords = true
+	drift_smoke.emitting = false
+	drift_smoke.position = Vector3(0.0, 0.25, 1.45)
+	var process := ParticleProcessMaterial.new()
+	process.direction = Vector3(0.0, 0.7, 1.0)
+	process.spread = 32.0
+	process.initial_velocity_min = 0.7
+	process.initial_velocity_max = 2.4
+	process.gravity = Vector3(0.0, 1.1, 0.0)
+	process.scale_min = 0.12
+	process.scale_max = 0.48
+	drift_smoke.process_material = process
+	var puff := SphereMesh.new()
+	puff.radius = 0.22
+	puff.height = 0.44
+	var smoke_material := StandardMaterial3D.new()
+	smoke_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smoke_material.albedo_color = Color(0.65, 0.72, 0.78, 0.26)
+	smoke_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	puff.material = smoke_material
+	drift_smoke.draw_pass_1 = puff
+	add_child(drift_smoke)
 
 func _material(color: Color, metallic: float = 0.15, roughness: float = 0.35) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -64,7 +109,11 @@ func _build_visuals() -> void:
 	var tail := _material(Color("#ff304c"), 0.1, 0.2)
 	_box(body_visual, Vector3(1.92, 0.55, 4.2), Vector3(0, 0.72, 0), paint)
 	_box(body_visual, Vector3(1.52, 0.68, 1.82), Vector3(0, 1.27, 0.25), paint)
-	_box(body_visual, Vector3(1.42, 0.56, 0.055), Vector3(0, 1.30, -0.70), glass, Vector3(deg_to_rad(-18), 0, 0))
+	var windshield := _box(body_visual, Vector3(1.42, 0.56, 0.055), Vector3(0, 1.30, -0.70), glass, Vector3(deg_to_rad(-18), 0, 0))
+	windshield_material = ShaderMaterial.new()
+	windshield_material.shader = WindshieldRainShader
+	windshield_material.set_shader_parameter("rain_amount", 0.0)
+	windshield.material_override = windshield_material
 	_box(body_visual, Vector3(1.42, 0.50, 0.055), Vector3(0, 1.29, 1.15), glass, Vector3(deg_to_rad(18), 0, 0))
 	_box(body_visual, Vector3(1.98, 0.12, 0.30), Vector3(0, 1.68, 1.30), dark)
 	_box(body_visual, Vector3(1.72, 0.10, 0.16), Vector3(0, 1.02, -2.08), trim)
@@ -132,6 +181,17 @@ func _physics_process(delta: float) -> void:
 	elif throttle < 0.05 and absf(forward_speed) > 0.8:
 		apply_central_force(-forward * signf(forward_speed) * 850.0)
 
+	for ray in suspension_rays:
+		if ray.is_colliding():
+			var contact_point := ray.get_collision_point()
+			var normal := ray.get_collision_normal()
+			var suspension_length := ray.global_position.distance_to(contact_point)
+			var compression := clampf(0.64 - suspension_length, 0.0, 0.64)
+			var offset := contact_point - global_position
+			var point_velocity := linear_velocity + angular_velocity.cross(offset)
+			var spring_force := clampf(compression * 25000.0 - point_velocity.dot(normal) * 2300.0, 0.0, 30000.0)
+			apply_force(normal * spring_force, offset)
+
 	var lateral_speed := linear_velocity.dot(right)
 	var lateral_grip := 850.0 if drift_active else 4300.0
 	apply_central_force(-right * lateral_speed * lateral_grip)
@@ -154,6 +214,9 @@ func _process(delta: float) -> void:
 	var target_pitch := -0.035 if Input.is_action_pressed("accelerate") else (0.055 if Input.is_action_pressed("brake") else 0.0)
 	body_visual.rotation.z = lerpf(body_visual.rotation.z, target_roll, 1.0 - exp(-delta * 5.5))
 	body_visual.rotation.x = lerpf(body_visual.rotation.x, target_pitch, 1.0 - exp(-delta * 4.0))
+	if drift_smoke != null:
+		drift_smoke.emitting = drift_active and speed_kmh > 55.0
+		drift_smoke.amount_ratio = 0.8 if drift_active else 0.0
 	var wheel_spin := speed_kmh * delta * 0.018
 	for index in range(wheel_nodes.size()):
 		var wheel := wheel_nodes[index]
@@ -162,6 +225,10 @@ func _process(delta: float) -> void:
 			wheel.rotation.y = steer_input * 0.28
 	if wiper_controller != null:
 		wiper_controller.call("set_speed", 1.0 + speed_ratio * 0.45)
+
+func set_windshield_rain(amount: float) -> void:
+	if windshield_material != null:
+		windshield_material.set_shader_parameter("rain_amount", clampf(amount, 0.0, 1.0))
 
 func set_wipers_enabled(enabled: bool) -> void:
 	if wiper_controller != null:
