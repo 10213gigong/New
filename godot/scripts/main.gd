@@ -110,76 +110,156 @@ func _make_material(color: Color, roughness: float = 0.85, metallic: float = 0.0
 	return material
 
 func _build_track() -> void:
-	ground_material = _make_material(Color("#6d978a"))
-	road_material = _make_material(Color("#303943"), 0.92)
+	# Closed coastal circuit: a continuous elliptical loop with a wide racing surface.
+	ground_material = _make_material(Color("#557b70"))
+	road_material = _make_material(Color("#303943"), 0.9)
 	var ground := MeshInstance3D.new()
 	var ground_mesh := PlaneMesh.new()
-	ground_mesh.size = Vector2(1200.0, 1800.0)
+	ground_mesh.size = Vector2(1000.0, 1000.0)
 	ground.mesh = ground_mesh
-	ground.position = Vector3(0.0, -0.18, -720.0)
+	ground.position = Vector3(0.0, -0.22, 0.0)
 	ground.material_override = ground_material
 	add_child(ground)
 	var ground_body := StaticBody3D.new()
-	ground_body.name = "GroundCollision"
 	var ground_collision := CollisionShape3D.new()
 	var ground_shape := BoxShape3D.new()
-	ground_shape.size = Vector3(1200.0, 0.2, 1800.0)
+	ground_shape.size = Vector3(1000.0, 0.3, 1000.0)
 	ground_collision.shape = ground_shape
-	ground_collision.position = Vector3(0.0, -0.30, -720.0)
+	ground_collision.position.y = -0.32
 	ground_body.add_child(ground_collision)
 	add_child(ground_body)
 
+	const SEGMENTS := 320
+	const RADIUS_X := 132.0
+	const RADIUS_Z := 178.0
+	const HALF_WIDTH := 11.5
+	var centers := PackedVector3Array()
+	for i in range(SEGMENTS):
+		var angle := TAU * float(i) / float(SEGMENTS)
+		centers.append(Vector3(RADIUS_X * sin(angle), 0.0, RADIUS_Z * cos(angle)))
+
 	var vertices := PackedVector3Array()
-	var indices := PackedInt32Array()
+	var normals := PackedVector3Array()
 	var uvs := PackedVector2Array()
-	var segment_count := 360
-	var road_half_width := 9.0
-	for index in range(segment_count + 1):
-		var z := -float(index) * 5.0
-		var center_x := sin(float(index) * 0.036) * 22.0 + sin(float(index) * 0.011) * 10.0
-		vertices.append(Vector3(center_x - road_half_width, 0.0, z))
-		vertices.append(Vector3(center_x + road_half_width, 0.0, z))
-		uvs.append(Vector2(0.0, float(index)))
-		uvs.append(Vector2(1.0, float(index)))
-		if index < segment_count:
-			var base := index * 2
-			indices.append_array(PackedInt32Array([base, base + 1, base + 2, base + 1, base + 3, base + 2]))
+	var indices := PackedInt32Array()
+	for i in range(SEGMENTS):
+		var previous: Vector3 = centers[(i - 1 + SEGMENTS) % SEGMENTS]
+		var following: Vector3 = centers[(i + 1) % SEGMENTS]
+		var tangent := (following - previous).normalized()
+		var side := tangent.cross(Vector3.UP).normalized()
+		vertices.append(centers[i] - side * HALF_WIDTH)
+		vertices.append(centers[i] + side * HALF_WIDTH)
+		normals.append(Vector3.UP)
+		normals.append(Vector3.UP)
+		uvs.append(Vector2(0.0, float(i) / 8.0))
+		uvs.append(Vector2(1.0, float(i) / 8.0))
+		var next_i := (i + 1) % SEGMENTS
+		var base := i * 2
+		var next_base := next_i * 2
+		indices.append_array(PackedInt32Array([base, base + 1, next_base, base + 1, next_base + 1, next_base]))
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var road_mesh := ArrayMesh.new()
 	road_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var road_instance := MeshInstance3D.new()
-	road_instance.name = "ProceduralRaceRoad"
+	road_instance.name = "ClosedCoastalCircuit"
 	road_instance.mesh = road_mesh
 	road_instance.material_override = road_material
 	add_child(road_instance)
 
 	var road_body := StaticBody3D.new()
-	road_body.name = "RoadCollision"
+	road_body.name = "CircuitCollision"
 	var road_collision := CollisionShape3D.new()
 	road_collision.shape = road_mesh.create_trimesh_shape()
 	road_body.add_child(road_collision)
 	add_child(road_body)
 
-	var white := _make_material(Color("#e5edf3"), 0.8)
-	var red := _make_material(Color("#e84d60"), 0.7)
-	var barrier_material := _make_material(Color("#aab6c2"), 0.7, 0.2)
-	for index in range(180):
-		var z := -float(index) * 10.0
-		var center_x := sin(float(index) * 0.072) * 22.0 + sin(float(index) * 0.022) * 10.0
-		if index % 2 == 0:
-			_add_box(Vector3(0.16, 0.025, 4.2), Vector3(center_x, 0.035, z), white)
-		for side in [-1.0, 1.0]:
-			if index % 3 == 0:
-				var curb_material := red if index % 2 == 0 else white
-				_add_box(Vector3(0.62, 0.16, 4.8), Vector3(center_x + side * 9.2, 0.04, z), curb_material)
-			if index % 10 == 0:
-				_add_box(Vector3(0.35, 0.9, 0.35), Vector3(center_x + side * 11.2, 0.42, z), barrier_material)
-			if index % 18 == 0:
-				_add_roadside_prop(Vector3(center_x + side * 18.0, 0.0, z), index, side)
+	var white := _make_material(Color("#e8edf2"), 0.7)
+	var red := _make_material(Color("#e84d60"), 0.72)
+	var barrier := _make_material(Color("#aebbc7"), 0.5, 0.35)
+	var dark_barrier := _make_material(Color("#263442"), 0.55, 0.3)
+	var cyan := _make_material(Color("#65dfff"), 0.2, 0.15)
+	cyan.emission_enabled = true
+	cyan.emission = Color("#24bfff")
+	cyan.emission_energy_multiplier = 1.5
+
+	for i in range(SEGMENTS):
+		var center: Vector3 = centers[i]
+		var previous: Vector3 = centers[(i - 1 + SEGMENTS) % SEGMENTS]
+		var following: Vector3 = centers[(i + 1) % SEGMENTS]
+		var tangent := (following - previous).normalized()
+		var side := tangent.cross(Vector3.UP).normalized()
+		# Alternating kerbs follow the actual curved edge, not a straight approximation.
+		for edge in [-1.0, 1.0]:
+			var curb := MeshInstance3D.new()
+			var curb_mesh := BoxMesh.new()
+			curb_mesh.size = Vector3(2.5, 0.18, 0.85)
+			curb.mesh = curb_mesh
+			curb.position = center + side * edge * (HALF_WIDTH + 0.75) + Vector3.UP * 0.06
+			curb.rotation.y = atan2(tangent.x, tangent.z)
+			curb.material_override = red if (i / 4) % 2 == 0 else white
+			add_child(curb)
+			if i % 2 == 0:
+				var rail_post := MeshInstance3D.new()
+				var post_mesh := BoxMesh.new()
+				post_mesh.size = Vector3(0.42, 1.25, 0.42)
+				rail_post.mesh = post_mesh
+				rail_post.position = center + side * edge * (HALF_WIDTH + 3.1) + Vector3.UP * 0.62
+				rail_post.material_override = barrier
+				add_child(rail_post)
+		if i % 8 == 0:
+			var dash := MeshInstance3D.new()
+			var dash_mesh := BoxMesh.new()
+			dash_mesh.size = Vector3(0.18, 0.035, 3.2)
+			dash.mesh = dash_mesh
+			dash.position = center + Vector3.UP * 0.035
+			dash.rotation.y = atan2(tangent.x, tangent.z)
+			dash.material_override = white
+			add_child(dash)
+		if i % 20 == 0:
+			_add_circuit_scenery(center, side, i, dark_barrier, cyan)
+
+	# Start/finish gantry and pit-side markers.
+	var start_center := centers[0]
+	var gantry_material := _make_material(Color("#172b3e"), 0.45, 0.55)
+	_add_box(Vector3(29.0, 0.7, 0.8), start_center + Vector3.UP * 7.2, gantry_material)
+	_add_box(Vector3(0.8, 7.0, 0.8), start_center + Vector3(-15.0, 3.5, 0.0), gantry_material)
+	_add_box(Vector3(0.8, 7.0, 0.8), start_center + Vector3(15.0, 3.5, 0.0), gantry_material)
+	_add_box(Vector3(18.0, 0.12, 0.18), start_center + Vector3(0.0, 6.55, -0.52), cyan)
+
+func _add_circuit_scenery(center: Vector3, side: Vector3, seed_value: int, structure_material: Material, accent_material: Material) -> void:
+	var outer := center + side * 1.0 * 30.0
+	var palette := [Color("#274c45"), Color("#315a50"), Color("#3c6258"), Color("#526c64")]
+	var tree_mat := _make_material(palette[(seed_value / 20) % palette.size()], 0.95)
+	var trunk_mat := _make_material(Color("#574635"), 0.9)
+	for offset in [-13.0, 13.0]:
+		var tree_position := outer + side * offset
+		var trunk := MeshInstance3D.new()
+		var trunk_mesh := CylinderMesh.new()
+		trunk_mesh.top_radius = 0.22
+		trunk_mesh.bottom_radius = 0.34
+		trunk_mesh.height = 3.2
+		trunk.mesh = trunk_mesh
+		trunk.position = tree_position + Vector3.UP * 1.6
+		trunk.material_override = trunk_mat
+		add_child(trunk)
+		var crown := MeshInstance3D.new()
+		var crown_mesh := SphereMesh.new()
+		crown_mesh.radius = 2.1
+		crown_mesh.height = 4.2
+		crown.mesh = crown_mesh
+		crown.position = tree_position + Vector3.UP * 4.0
+		crown.material_override = tree_mat
+		add_child(crown)
+	if seed_value % 40 == 0:
+		var tower_position := outer + side * 24.0
+		_add_box(Vector3(2.0, 10.0, 2.0), tower_position + Vector3.UP * 5.0, structure_material)
+		_add_box(Vector3(8.0, 1.0, 2.0), tower_position + Vector3.UP * 10.0, structure_material)
+		_add_box(Vector3(5.5, 0.35, 0.3), tower_position + Vector3.UP * 9.8 + Vector3(0.0, 0.0, -1.1), accent_material)
 
 func _add_box(size: Vector3, position: Vector3, material: Material) -> void:
 	var instance := MeshInstance3D.new()
@@ -223,7 +303,8 @@ func _build_car() -> void:
 	car = RigidBody3D.new()
 	car.name = "PlayerCar"
 	car.set_script(ArcadeCar)
-	car.position = Vector3(0.0, 0.28, 4.0)
+	car.position = Vector3(0.0, 0.28, 150.0)
+	car.rotation.y = -PI * 0.5
 	car.contact_monitor = true
 	car.max_contacts_reported = 8
 	car.body_entered.connect(_on_car_body_entered)
