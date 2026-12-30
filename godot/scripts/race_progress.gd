@@ -69,7 +69,7 @@ func _on_checkpoint_entered(body: Node3D, index: int) -> void:
 func _format_time(seconds: float) -> String:
 	if is_inf(seconds):
 		return "--:--.---"
-	var minutes := int(seconds) / 60
+	var minutes := int(floor(seconds / 60.0))
 	var remainder := fmod(seconds, 60.0)
 	return "%02d:%06.3f" % [minutes, remainder]
 
