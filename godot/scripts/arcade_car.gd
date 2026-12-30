@@ -39,8 +39,8 @@ func _build_collision() -> void:
 	add_child(collision)
 
 func _build_suspension() -> void:
-	for x in [-0.82, 0.82]:
-		for z in [-1.38, 1.38]:
+	for z in [-1.38, 1.38]:
+		for x in [-0.82, 0.82]:
 			var ray := RayCast3D.new()
 			ray.position = Vector3(x, 0.44, z)
 			ray.target_position = Vector3(0.0, -0.88, 0.0)
@@ -124,8 +124,8 @@ func _build_visuals() -> void:
 
 	var wheel_material := _material(Color("#090d13"), 0.0, 0.88)
 	var rim_material := _material(Color("#9baab9"), 0.88, 0.2)
-	for x in [-1.02, 1.02]:
-		for z in [-1.38, 1.38]:
+	for z in [-1.38, 1.38]:
+		for x in [-1.02, 1.02]:
 			var wheel := MeshInstance3D.new()
 			var cylinder := CylinderMesh.new()
 			cylinder.top_radius = 0.43
@@ -144,9 +144,9 @@ func _build_visuals() -> void:
 			rim_mesh.height = 0.295
 			rim.mesh = rim_mesh
 			rim.material_override = rim_material
-			rim.position = wheel.position
-			rim.rotation = wheel.rotation
-			body_visual.add_child(rim)
+			rim.position = Vector3.ZERO
+			rim.rotation = Vector3.ZERO
+			wheel.add_child(rim)
 
 	wiper_controller = Node3D.new()
 	wiper_controller.name = "WindshieldWipers"
