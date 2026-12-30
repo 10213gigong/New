@@ -40,6 +40,8 @@ func _ready() -> void:
 	_build_environment()
 	_build_track()
 	_build_car()
+	_build_race_progress()
+	_build_rivals()
 	_build_echo_line()
 	_build_skid_marks()
 	_build_camera()
@@ -420,6 +422,27 @@ func _on_car_body_entered(_body: Node) -> void:
 	if camera_rig != null:
 		camera_rig.call("add_trauma", 0.32)
 
+func _build_race_progress() -> void:
+	race_progress = Node3D.new()
+	race_progress.name = "RaceProgress"
+	race_progress.set_script(RaceProgressSystem)
+	add_child(race_progress)
+	race_progress.call("configure", car)
+
+func _build_rivals() -> void:
+	var rival_specs: Array[Dictionary] = [
+		{"angle": 0.72, "lane": -3.2, "speed": 35.0, "color": Color("#f05c65")},
+		{"angle": 2.55, "lane": 2.8, "speed": 38.0, "color": Color("#f4b942")},
+		{"angle": 4.45, "lane": -2.4, "speed": 41.0, "color": Color("#8b83f6")}
+	]
+	for index in range(rival_specs.size()):
+		var spec: Dictionary = rival_specs[index]
+		var rival := CharacterBody3D.new()
+		rival.name = "RivalDriver_%02d" % (index + 1)
+		rival.set_script(RivalDriver)
+		add_child(rival)
+		rival.call("configure", float(spec["angle"]), float(spec["lane"]), float(spec["speed"]), spec["color"])
+
 func _build_echo_line() -> void:
 	echo_system = Node3D.new()
 	echo_system.name = "EchoLineSystem"
@@ -489,6 +512,12 @@ func _build_hud() -> void:
 	echo_label.add_theme_color_override("font_color", Color("#7ce8ff"))
 	echo_label.text = "ECHO RECORDING LINE"
 	layer.add_child(echo_label)
+	race_label = Label.new()
+	race_label.position = Vector2(22.0, 238.0)
+	race_label.add_theme_font_size_override("font_size", 15)
+	race_label.add_theme_color_override("font_color", Color("#ffffff"))
+	race_label.text = "LAP 01  /  WAITING FOR CHECKPOINT"
+	layer.add_child(race_label)
 
 func _process(_delta: float) -> void:
 	if car != null and speed_lines_material != null:
@@ -496,6 +525,8 @@ func _process(_delta: float) -> void:
 		speed_lines_material.set_shader_parameter("intensity", speed_ratio)
 	if echo_system != null and echo_label != null:
 		echo_label.text = str(echo_system.call("get_hud_text"))
+	if race_progress != null and race_label != null:
+		race_label.text = str(race_progress.call("get_hud_text"))
 
 func _apply_track_theme() -> void:
 	var theme: Dictionary = TRACK_THEMES[track_index]
