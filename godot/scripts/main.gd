@@ -297,6 +297,8 @@ func _apply_track_theme() -> void:
 	sky_material.ground_horizon_color = theme["ground"]
 	ground_material.albedo_color = theme["ground"]
 	road_material.albedo_color = theme["road"]
+	if weather_controller != null:
+		weather_controller.call("update_base_road_color", theme["road"])
 	sun.light_color = theme["light"]
 	sun.light_energy = 0.45 if night_mode else 1.45
 	if night_mode:
