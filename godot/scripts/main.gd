@@ -156,7 +156,7 @@ func _build_track() -> void:
 		var next_i := (i + 1) % SEGMENTS
 		var base := i * 2
 		var next_base := next_i * 2
-		indices.append_array(PackedInt32Array([base, next_base, base + 1, base + 1, next_base, next_base + 1]))
+		indices.append_array(PackedInt32Array([base, base + 1, next_base, base + 1, next_base + 1, next_base]))
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -226,7 +226,7 @@ func _build_track() -> void:
 	# Start/finish gantry and pit-side markers.
 	var start_center := centers[0]
 	var gantry_material := _make_material(Color("#172b3e"), 0.45, 0.55)
-	_add_box(Vector3(29.0, 0.7, 0.8), start_center + Vector3.UP * 7.2, gantry_material, Vector3(0.0, 0.0, 0.0))
+	_add_box(Vector3(29.0, 0.7, 0.8), start_center + Vector3.UP * 7.2, gantry_material)
 	_add_box(Vector3(0.8, 7.0, 0.8), start_center + Vector3(-15.0, 3.5, 0.0), gantry_material)
 	_add_box(Vector3(0.8, 7.0, 0.8), start_center + Vector3(15.0, 3.5, 0.0), gantry_material)
 	_add_box(Vector3(18.0, 0.12, 0.18), start_center + Vector3(0.0, 6.55, -0.52), cyan)
