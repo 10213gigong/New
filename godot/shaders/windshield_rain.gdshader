@@ -22,8 +22,8 @@ void fragment() {
 	);
 	float distance_to_drop = length((local_uv - drop_center) * vec2(1.0, 1.8));
 	float droplet = 1.0 - smoothstep(0.025, 0.085, distance_to_drop);
-	float streak = smoothstep(0.035, 0.0, abs(local_uv.x - drop_center.x)) *
-		smoothstep(0.9, 0.25, local_uv.y) * 0.18;
+	float streak = (1.0 - smoothstep(0.0, 0.035, abs(local_uv.x - drop_center.x))) *
+		(1.0 - smoothstep(0.25, 0.9, local_uv.y)) * 0.18;
 	float wipe_arc = abs(uv.y - (0.48 + 0.28 * sin(TIME * 2.2 + uv.x * 0.9)));
 	float cleared = 1.0 - smoothstep(0.018, 0.065, wipe_arc);
 	float water_detail = max(droplet, streak) * (1.0 - cleared * 0.78) * rain_amount;
