@@ -234,6 +234,8 @@ func _build_track() -> void:
 	_add_box(Vector3(0.8, 7.0, 0.8), start_center + Vector3(-15.0, 3.5, 0.0), gantry_material)
 	_add_box(Vector3(0.8, 7.0, 0.8), start_center + Vector3(15.0, 3.5, 0.0), gantry_material)
 	_add_box(Vector3(18.0, 0.12, 0.18), start_center + Vector3(0.0, 6.55, -0.52), cyan)
+	_build_pit_complex(start_center, gantry_material, dark_barrier, cyan)
+	_build_road_tunnel(dark_barrier, cyan)
 
 func _add_circuit_scenery(center: Vector3, side: Vector3, seed_value: int, structure_material: Material, accent_material: Material) -> void:
 	var outer := center + side * 1.0 * 30.0
@@ -278,6 +280,68 @@ func _add_circuit_scenery(center: Vector3, side: Vector3, seed_value: int, struc
 		_add_box(Vector3(8.0, 1.0, 2.0), tower_position + Vector3.UP * 10.0, structure_material)
 		_add_box(Vector3(5.5, 0.35, 0.3), tower_position + Vector3.UP * 9.8 + Vector3(0.0, 0.0, -1.1), accent_material)
 
+
+
+func _build_pit_complex(start_center: Vector3, structure_material: Material, dark_material: Material, accent_material: Material) -> void:
+	var pit := Node3D.new()
+	pit.name = "PitAndPaddockComplex"
+	pit.position = start_center + Vector3(0.0, 0.0, 24.0)
+	add_child(pit)
+	var concrete := _make_material(Color("#8795a0"), 0.88)
+	var glass := _make_material(Color("#183247"), 0.22, 0.42)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var garage := _make_material(Color("#344553"), 0.72, 0.24)
+	# Main two-storey pit building and continuous upper glass viewing level.
+	_add_box(Vector3(48.0, 7.0, 12.0), pit.position + Vector3(0.0, 3.5, 0.0), concrete)
+	_add_box(Vector3(46.0, 2.2, 11.5), pit.position + Vector3(0.0, 8.1, 0.0), structure_material)
+	_add_box(Vector3(44.0, 1.45, 0.18), pit.position + Vector3(0.0, 5.45, -6.08), glass)
+	_add_box(Vector3(50.0, 0.45, 14.0), pit.position + Vector3(0.0, 9.45, 0.0), dark_material)
+	_add_box(Vector3(50.0, 0.28, 1.2), pit.position + Vector3(0.0, 7.1, -6.35), accent_material)
+	# Six individual garage portals, lintels and illuminated bay identifiers.
+	for bay in range(6):
+		var x := -19.0 + float(bay) * 7.6
+		_add_box(Vector3(6.7, 3.5, 0.18), pit.position + Vector3(x, 1.85, -6.12), garage)
+		_add_box(Vector3(6.1, 0.16, 0.2), pit.position + Vector3(x, 3.72, -6.25), accent_material)
+		_add_box(Vector3(0.12, 3.7, 0.22), pit.position + Vector3(x - 3.35, 1.85, -6.2), dark_material)
+		_add_box(Vector3(0.12, 3.7, 0.22), pit.position + Vector3(x + 3.35, 1.85, -6.2), dark_material)
+	# Pit apron markings and service-lane edge.
+	for bay in range(7):
+		var x := -22.0 + float(bay) * 7.3
+		_add_box(Vector3(0.16, 0.035, 10.0), pit.position + Vector3(x, 0.03, -10.0), accent_material)
+	_add_box(Vector3(52.0, 0.16, 0.22), pit.position + Vector3(0.0, 0.08, -15.0), accent_material)
+	# Rooftop HVAC blocks make the silhouette less monolithic.
+	for unit in range(4):
+		var x := -16.0 + float(unit) * 10.5
+		_add_box(Vector3(3.2, 0.9, 2.5), pit.position + Vector3(x, 10.15, 1.0), garage)
+
+func _build_road_tunnel(structure_material: Material, accent_material: Material) -> void:
+	var tunnel := Node3D.new()
+	tunnel.name = "CoastalRoadTunnel"
+	tunnel.position = Vector3(132.0, 0.0, 0.0)
+	add_child(tunnel)
+	var concrete := _make_material(Color("#596977"), 0.86, 0.12)
+	var inner := _make_material(Color("#1c2935"), 0.92)
+	var light_material := _make_material(Color("#c7edff"), 0.18, 0.12)
+	light_material.emission_enabled = true
+	light_material.emission = Color("#8ddcff")
+	light_material.emission_energy_multiplier = 2.8
+	# Tunnel axis follows the circuit tangent; the road passes through its centre.
+	_add_box(Vector3(1.4, 8.8, 28.0), Vector3(14.0, 4.4, 0.0) + tunnel.position, concrete)
+	_add_box(Vector3(1.4, 8.8, 28.0), Vector3(-14.0, 4.4, 0.0) + tunnel.position, concrete)
+	_add_box(Vector3(29.0, 1.5, 28.0), Vector3(0.0, 8.8, 0.0) + tunnel.position, concrete)
+	_add_box(Vector3(26.0, 0.12, 25.0), Vector3(0.0, 8.0, 0.0) + tunnel.position, inner)
+	for end_z in [-14.5, 14.5]:
+		_add_box(Vector3(30.0, 0.7, 0.8), tunnel.position + Vector3(0.0, 8.95, end_z), structure_material)
+		for side in [-1.0, 1.0]:
+			_add_box(Vector3(0.8, 8.8, 0.8), tunnel.position + Vector3(side * 14.2, 4.4, end_z), structure_material)
+	for light_index in range(7):
+		var z := -11.0 + float(light_index) * 3.65
+		_add_box(Vector3(3.8, 0.12, 0.7), tunnel.position + Vector3(0.0, 7.88, z), light_material)
+	# Reflective lane-side markers and portal warning panels.
+	for side in [-1.0, 1.0]:
+		for marker in range(5):
+			var z := -10.0 + float(marker) * 5.0
+			_add_box(Vector3(0.12, 0.55, 0.9), tunnel.position + Vector3(side * 13.15, 1.15, z), accent_material)
 
 func _add_grandstand(position: Vector3, tangent: Vector3, structure_material: Material, accent_material: Material) -> void:
 	var stand := Node3D.new()
