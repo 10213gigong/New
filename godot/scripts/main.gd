@@ -3,6 +3,7 @@ extends Node3D
 const ArcadeCar = preload("res://scripts/arcade_car.gd")
 const ChaseCamera = preload("res://scripts/chase_camera.gd")
 const WeatherController = preload("res://scripts/weather_controller.gd")
+const SkidMarkSystem = preload("res://scripts/skid_mark_system.gd")
 const SpeedLinesShader = preload("res://shaders/speed_lines.gdshader")
 
 const TRACK_THEMES: Array[Dictionary] = [
@@ -19,6 +20,8 @@ var road_material: StandardMaterial3D
 var weather_controller: Node
 var car: RigidBody3D
 var camera_rig: Node3D
+var skid_system: Node3D
+var weather_display: String = "CLEAR"
 var hud_label: Label
 var speed_lines_material: ShaderMaterial
 var track_index: int = 0
@@ -30,6 +33,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_track()
 	_build_car()
+	_build_skid_marks()
 	_build_camera()
 	_build_weather()
 	_build_hud()
@@ -225,6 +229,13 @@ func _on_car_body_entered(_body: Node) -> void:
 	if camera_rig != null:
 		camera_rig.call("add_trauma", 0.32)
 
+func _build_skid_marks() -> void:
+	skid_system = Node3D.new()
+	skid_system.name = "SkidMarkSystem"
+	skid_system.set_script(SkidMarkSystem)
+	add_child(skid_system)
+	skid_system.call("configure", car)
+
 func _build_camera() -> void:
 	camera_rig = Node3D.new()
 	camera_rig.name = "ChaseCameraRig"
@@ -303,13 +314,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_1:
-			weather_controller.call("set_weather", 0)
+			weather_display = str(weather_controller.call("set_weather", 0))
+			_apply_track_theme()
 		KEY_2:
-			weather_controller.call("set_weather", 1)
+			weather_display = str(weather_controller.call("set_weather", 1))
+			_apply_track_theme()
 		KEY_3:
-			weather_controller.call("set_weather", 2)
+			weather_display = str(weather_controller.call("set_weather", 2))
+			_apply_track_theme()
 		KEY_4:
-			weather_controller.call("set_weather", 3)
+			weather_display = str(weather_controller.call("set_weather", 3))
+			_apply_track_theme()
 		KEY_T:
 			track_index = (track_index + 1) % TRACK_THEMES.size()
 			_apply_track_theme()
